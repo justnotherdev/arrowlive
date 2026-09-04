@@ -19,6 +19,7 @@ export interface UseQualificationState {
   selectedDiscipline: string | null;
   openDetail: (displayName: string) => void;
   closeDetail: () => void;
+  refresh: () => void;
 }
 
 export function useQualification(): UseQualificationState {
@@ -38,6 +39,7 @@ export function useQualification(): UseQualificationState {
   const [error, setError] = useState<string | null>(null);
   const [selectedDiscipline, setSelectedDiscipline] = useState<string | null>(null);
   const [detailAthlete, setDetailAthlete] = useState<AthleteArrows | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
@@ -77,8 +79,7 @@ export function useQualification(): UseQualificationState {
 
   // Fetch results + arrows
   useEffect(() => {
-    if (!selectedId || !selectedCode) return;
-    setLoading(true);
+    if (!selectedId || !selectedCode) return;    setLoading(true);
     setError(null);
     setArrowData(null);
     setDetailAthlete(null);
@@ -94,7 +95,11 @@ export function useQualification(): UseQualificationState {
       })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false));
-  }, [selectedId, selectedCode]);
+  }, [selectedId, selectedCode, refreshTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function refresh() {
+    setRefreshTick(t => t + 1);
+  }
 
   function openDetail(displayName: string) {
     if (!arrowData) return;
@@ -119,5 +124,6 @@ export function useQualification(): UseQualificationState {
     selectedDiscipline,
     openDetail,
     closeDetail,
+    refresh,
   };
 }

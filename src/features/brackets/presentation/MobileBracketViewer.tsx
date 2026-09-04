@@ -145,37 +145,19 @@ function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
 function MatchCardSkeleton() {
   return (
     <div className="px-4 pb-6">
+      {/* Match nav row */}
       <div className="flex items-center justify-between pb-3">
         <div className="skeleton w-7 h-7 rounded" />
         <div className="skeleton h-2.5 w-24 rounded" />
         <div className="skeleton w-7 h-7 rounded" />
       </div>
+      {/* Two athlete cards with VS badge */}
       <div className="relative flex flex-col gap-2">
-        <div className="skeleton h-[82px] rounded-2xl" />
+        <div className="skeleton h-[90px] rounded-2xl" />
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
           <div className="skeleton w-14 h-6 rounded-full" />
         </div>
-        <div className="skeleton h-[82px] rounded-2xl" />
-      </div>
-      <div className="mt-4 flex flex-col gap-2">
-        <div className="skeleton h-2.5 w-20 rounded mx-auto" />
-        <div className="flex gap-2 justify-center mt-1">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex flex-col gap-1 items-center">
-              <div className="skeleton h-2.5 w-10 rounded" />
-              <div className="skeleton h-10 w-10 rounded-xl" />
-              <div className="skeleton h-10 w-10 rounded-xl" />
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="mt-4 flex flex-col gap-2">
-        <div className="flex justify-between">
-          <div className="skeleton h-5 w-12 rounded" />
-          <div className="skeleton h-2.5 w-20 rounded" />
-          <div className="skeleton h-5 w-12 rounded" />
-        </div>
-        <div className="skeleton h-1.5 rounded-full w-full" />
+        <div className="skeleton h-[90px] rounded-2xl" />
       </div>
     </div>
   );
@@ -280,15 +262,18 @@ export function MobileBracketViewer() {
       </div>
       <div className="overflow-x-auto px-4 pb-3 shrink-0 scrollbar-none" style={{ scrollbarWidth: 'none' }}>
         <div className="flex gap-2 w-max">
-          {allRounds.map(round => (
-            <button
-              key={round}
-              onClick={() => { setActiveRound(round); setMatchIdx(0); }}
-              className={`px-3.5 py-1.5 rounded-full text-[12px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${activeRound === round ? 'bg-[var(--accent-navy)] text-white' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border)]'}`}
-            >
-              {round}
-            </button>
-          ))}
+          {loading && !allRounds.length
+            ? Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-8 w-14 rounded-full" />)
+            : allRounds.map(round => (
+                <button
+                  key={round}
+                  onClick={() => { setActiveRound(round); setMatchIdx(0); }}
+                  className={`px-3.5 py-1.5 rounded-full text-[12px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${activeRound === round ? 'bg-[var(--accent-navy)] text-white' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border)]'}`}
+                >
+                  {round}
+                </button>
+              ))
+          }
         </div>
       </div>
 

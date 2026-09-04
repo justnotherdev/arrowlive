@@ -1,9 +1,13 @@
 'use client';
 
+import { useRef, useState, useCallback, useEffect } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useSelectedTournament } from '@/components/dashboard/SelectedTournamentContext';
 import { useQualification } from '../domain/use-qualification';
 import { AthleteDetail } from './components/AthleteDetail';
+
+const PULL_THRESHOLD = 72;
+const MAX_PULL = 80;
 
 function rankColor(rank: number) {
   if (rank === 1) return 'text-[var(--accent-gold)]';
@@ -36,7 +40,46 @@ export function MobileQualification() {
     selectedDiscipline,
     openDetail,
     closeDetail,
+    refresh,
   } = useQualification();
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const touchStartY = useRef(0);
+  const pulling = useRef(false);
+  const [pullY, setPullY] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartY.current = e.touches[0].clientY;
+    pulling.current = false;
+  }, []);
+
+  const onTouchMove = useCallback((e: React.TouchEvent) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const dy = e.touches[0].clientY - touchStartY.current;
+    if (dy <= 0 || el.scrollTop > 0) { pulling.current = false; return; }
+    pulling.current = true;
+    // Resist the pull with rubber-band feel
+    const dampened = Math.min(dy * 0.45, MAX_PULL);
+    setPullY(dampened);
+  }, []);
+
+  const onTouchEnd = useCallback(() => {
+    if (pulling.current && pullY >= PULL_THRESHOLD && !refreshing) {
+      setRefreshing(true);
+      refresh();
+    }
+    pulling.current = false;
+    setPullY(0);
+  }, [pullY, refreshing, refresh]);
+
+  useEffect(() => {
+    if (refreshing && !loading) {
+      const t = setTimeout(() => setRefreshing(false), 100);
+      return () => clearTimeout(t);
+    }
+  }, [loading, refreshing]);
 
   const qualEvents = allEvents.filter(e => e.availableResults.includes('qualification'));
 
@@ -62,8 +105,35 @@ export function MobileQualification() {
     </div>
   );
 
+  const progress = Math.min(pullY / PULL_THRESHOLD, 1);
+
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+    <div
+      className="flex-1 min-h-0 flex flex-col relative overflow-hidden"
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+    >
+      {/* Pull indicator — sits above the scrollable content */}
+      <div
+        className="absolute top-0 left-0 right-0 flex items-center justify-center pointer-events-none z-10"
+        style={{ height: 40, transform: `translateY(${pullY - 40}px)`, transition: pullY === 0 ? 'transform 0.2s ease' : 'none' }}
+      >
+        <svg
+          className={`w-5 h-5 text-[var(--text-muted)] ${refreshing ? 'animate-spin' : ''}`}
+          style={{ opacity: refreshing ? 1 : progress, transform: refreshing ? undefined : `rotate(${progress * 360}deg)`, transition: refreshing ? undefined : 'opacity 0.1s' }}
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+        >
+          <path d="M21 12a9 9 0 1 1-6.219-8.56" strokeLinecap="round" />
+        </svg>
+      </div>
+
+      {/* Scrollable content — translates down during pull */}
+      <div
+        ref={scrollRef}
+        className="flex-1 min-h-0 overflow-y-auto flex flex-col overscroll-none"
+        style={{ transform: `translateY(${pullY}px)`, transition: pullY === 0 ? 'transform 0.2s ease' : 'none' }}
+      >
 
       {/* Event tabs */}
       {qualEvents.length > 1 && (
@@ -112,29 +182,17 @@ export function MobileQualification() {
 
       {/* Loading skeleton */}
       {loading && (
-        <div className="flex flex-col">
-          <div className="flex items-center gap-3 px-4 pt-4 pb-2">
-            <div className="flex-1 h-px bg-[var(--border)]" />
-            <div className="skeleton h-2.5 w-16 rounded" />
-            <div className="flex-1 h-px bg-[var(--border)]" />
-          </div>
-          <div className="px-4 pb-3">
-            <div className="flex gap-2 w-max">
-              {Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-7 w-12 rounded-lg" />)}
-            </div>
-          </div>
-          <div className="px-4 flex flex-col gap-0.5">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-3 py-3 border-b border-[var(--border-subtle)]">
-                <div className="skeleton h-4 w-6 rounded shrink-0" />
-                <div className="flex-1 flex flex-col gap-1.5">
-                  <div className="skeleton h-3.5 rounded" style={{ width: `${50 + (i * 13) % 35}%` }} />
-                  <div className="skeleton h-2.5 w-28 rounded" />
-                </div>
-                <div className="skeleton h-5 w-10 rounded" />
+        <div className="flex flex-col px-4 mt-2">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 py-3 border-b border-[var(--border-subtle)]">
+              <div className="skeleton h-4 w-5 rounded shrink-0" />
+              <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+                <div className="skeleton h-3.5 rounded" style={{ width: `${45 + (i * 17) % 40}%` }} />
+                <div className="skeleton h-2.5 w-32 rounded" />
               </div>
-            ))}
-          </div>
+              <div className="skeleton h-6 w-9 rounded shrink-0" />
+            </div>
+          ))}
         </div>
       )}
 
@@ -205,6 +263,7 @@ export function MobileQualification() {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }
