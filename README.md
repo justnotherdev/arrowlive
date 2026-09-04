@@ -11,13 +11,15 @@ Mobile-first archery competition tracker. Follows live IANSEO tournaments — qu
 - Elimination bracket viewer
 - Persists selected tournament across reloads
 
+**Live:** https://arrowlive.vercel.app
+
 ## Stack
 
-| Layer | Tech |
-|---|---|
-| Frontend | Next.js 15 (App Router), TypeScript, Tailwind CSS v4 |
-| API | [ianseo-results-api](https://github.com/justnotherdev/ianseo-results-api) — Node.js / Fastify |
-| Data source | [IANSEO](https://www.ianseo.net) JSON endpoints |
+| Layer | Tech | Hosted on |
+|---|---|---|
+| Frontend | Next.js 15 (App Router), TypeScript, Tailwind CSS v4 | Vercel |
+| API | [ianseo-results-api](https://github.com/justnotherdev/ianseo-results-api) — Node.js / Fastify | Render |
+| Data source | [IANSEO](https://www.ianseo.net) JSON endpoints | — |
 
 ## Local development
 
