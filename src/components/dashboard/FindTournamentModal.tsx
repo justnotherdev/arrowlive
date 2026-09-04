@@ -139,7 +139,7 @@ export function FindTournamentModal({ onAdd, onClose }: Props) {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Name or tournament ID..."
-                className="flex-1 bg-transparent text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none"
+                className="flex-1 bg-transparent text-[16px] md:text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none"
               />
             </div>
           </div>
