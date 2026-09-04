@@ -1,10 +1,16 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { TopNav } from "@/components/layout/TopNav";
 
 export const metadata: Metadata = {
   title: "ArrowLive",
   description: "Live archery tournament results",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -20,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="h-full flex flex-col overflow-hidden" style={{ background: "var(--bg-primary)" }}>
         <TopNav />
-        <main className="flex-1 overflow-hidden p-3 flex flex-col min-h-0">
+        <main className="flex-1 overflow-hidden p-3 flex flex-col min-h-0" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))', paddingLeft: 'max(0.75rem, env(safe-area-inset-left))', paddingRight: 'max(0.75rem, env(safe-area-inset-right))' }}>
           {children}
         </main>
       </body>
