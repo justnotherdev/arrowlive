@@ -29,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = jar.get('arrowlive-theme')?.value === 'dark' ? 'dark' : undefined;
 
   return (
-    <html lang="en" className="h-full" suppressHydrationWarning {...(theme ? { 'data-theme': theme } : {})}>
+    <html lang="en" className="h-full" suppressHydrationWarning style={{ background: "var(--bg-card)" }} {...(theme ? { 'data-theme': theme } : {})}>
       <body className="h-full flex flex-col overflow-hidden" style={{ background: "var(--bg-primary)" }}>
         <TopNav />
         <ServiceWorkerRegistrar />
