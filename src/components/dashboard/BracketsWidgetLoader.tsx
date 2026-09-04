@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { BracketsWidget } from './BracketsWidget';
 import { useSelectedTournament } from './SelectedTournamentContext';
-import type { BracketResults } from '@/types/api';
+import type { BracketResults } from '@/core/types';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ArrowScore } from '@/types/api';
+import type { ArrowScore } from '@/core/types';
 
 const RING_SCALE = 0.88;
 function rs(r: number) { return +(r * RING_SCALE).toFixed(2); }

@@ -1,4 +1,4 @@
-import type { Tournament, TournamentEvents } from '@/types/api';
+import type { Tournament, TournamentEvents } from '@/core/types';
 import Image from 'next/image';
 import { MapPin, Calendar } from 'lucide-react';
 import { FavoriteButton } from '@/components/shared/FavoriteButton';

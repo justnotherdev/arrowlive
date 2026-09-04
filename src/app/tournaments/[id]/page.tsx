@@ -1,4 +1,4 @@
-import { getTournament, getTournamentEvents, getQualificationResults } from '@/lib/api';
+import { getTournament, getTournamentEvents, getQualificationResults } from '@/core/api';
 import { TournamentHeader } from '@/components/dashboard/TournamentHeader';
 import { StatsBar } from '@/components/dashboard/StatsBar';
 import { LiveStandings } from '@/components/dashboard/LiveStandings';

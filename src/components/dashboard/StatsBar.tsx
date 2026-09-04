@@ -1,4 +1,4 @@
-import type { QualificationResult } from '@/types/api';
+import type { QualificationResult } from '@/core/types';
 import { Users, Target, TrendingUp, BarChart2, X, Radio } from 'lucide-react';
 
 function computeStats(results: QualificationResult[], liveMatchCount: number) {

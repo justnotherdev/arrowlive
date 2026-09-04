@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useSelectedTournament, type TournamentEvent } from './SelectedTournamentContext';
 import { ChevronDown, Hash } from 'lucide-react';
 import { ArrowTarget } from '@/components/shared/ArrowTarget';
-import type { AthleteArrows, QualificationArrowsResponse } from '@/types/api';
+import type { AthleteArrows, QualificationArrowsResponse } from '@/core/types';
 
 interface QualResult {
   rank: number;

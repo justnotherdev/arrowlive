@@ -3,12 +3,10 @@
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { LayoutDashboard, ListOrdered, Braces, Moon, Sun } from 'lucide-react';
+import { LayoutDashboard, Moon, Sun } from 'lucide-react';
 
 const navItems = [
   { label: 'Dashboard', icon: LayoutDashboard, href: '/' },
-  { label: 'Qualification', icon: ListOrdered, href: '/qualification' },
-  { label: 'Brackets', icon: Braces, href: '/brackets' },
 ];
 
 export function TopNav() {

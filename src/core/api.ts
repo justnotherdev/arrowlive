@@ -1,9 +1,15 @@
-import type { Tournament, TournamentEvents, QualificationResultsResponse, FinalRankingResultsResponse, BracketResults } from '@/types/api';
+import type {
+  Tournament,
+  TournamentEvents,
+  QualificationResultsResponse,
+  FinalRankingResultsResponse,
+  BracketResults,
+} from '@/core/types';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
-async function apiFetch<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, { next: { revalidate: 30 } });
+export async function apiFetch<T>(path: string, opts?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, { next: { revalidate: 30 }, ...opts });
   if (!res.ok) throw new Error(`API error ${res.status} for ${path}`);
   return res.json();
 }

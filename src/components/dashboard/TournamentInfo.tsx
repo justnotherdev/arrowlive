@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useSelectedTournament } from './SelectedTournamentContext';
 import { MapPin, Building2, Calendar } from 'lucide-react';
-import type { Tournament } from '@/types/api';
+import type { Tournament } from '@/core/types';
 import Image from 'next/image';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';

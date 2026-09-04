@@ -1,13 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSelectedTournament } from '@/components/dashboard/SelectedTournamentContext';
-import type { BracketResults, BracketMatch } from '@/types/api';
+import { useBrackets } from '../domain/use-brackets';
+import type { BracketMatch } from '@/core/types';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
-
-// ALL_CAPS tokens = surnames
 function splitName(name: string): [string, string] {
   const parts = name.trim().split(' ').filter(Boolean);
   if (parts.length <= 1) return [name, ''];
@@ -20,7 +18,6 @@ function splitName(name: string): [string, string] {
 function toTitle(s: string) {
   return s.replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
 }
-
 
 function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
   const isFinal = /final/i.test(round) && !/bronze/i.test(round);
@@ -35,24 +32,18 @@ function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
 
   const winnerA = match.winner === 'A';
   const winnerB = match.winner === 'B';
-
   const [firstA, surnameA] = splitName(match.archerA.name);
   const [firstB, surnameB] = splitName(match.archerB.name);
-
   const avgA = match.archerA.avgMatch;
   const avgB = match.archerB.avgMatch;
   const hasAvg = avgA != null || avgB != null;
-
   const hasSets = match.archerA.endScores.length > 0;
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Archer cards — two independent cards, VS badge floating between */}
       <div className="relative flex flex-col gap-2">
         {/* Archer A */}
-        <div className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl border bg-[var(--bg-card)] ${
-          winnerA ? 'border-[var(--accent-red)]/60 bg-[var(--bg-card)]' : 'border-[var(--border)] bg-[var(--bg-card)]'
-        }`}>
+        <div className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl border bg-[var(--bg-card)] ${winnerA ? 'border-[var(--accent-red)]/60' : 'border-[var(--border)]'}`}>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               {medalIcon('A')}
@@ -73,7 +64,7 @@ function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
           </div>
         </div>
 
-        {/* VS badge — absolute center between the two cards */}
+        {/* VS badge */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
           <div className="px-3 py-1 rounded-full bg-[var(--bg-secondary)] border border-[var(--border)]">
             <span className="text-[10px] font-black text-[var(--text-muted)] tracking-widest uppercase">vs</span>
@@ -81,9 +72,7 @@ function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
         </div>
 
         {/* Archer B */}
-        <div className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl border bg-[var(--bg-card)] ${
-          winnerB ? 'border-[var(--accent-blue)]/60 bg-[var(--bg-card)]' : 'border-[var(--border)] bg-[var(--bg-card)]'
-        }`}>
+        <div className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl border bg-[var(--bg-card)] ${winnerB ? 'border-[var(--accent-blue)]/60' : 'border-[var(--border)]'}`}>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               {medalIcon('B')}
@@ -110,67 +99,40 @@ function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
         <div className="flex flex-col gap-2">
           <p className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-widest text-center">Set by set</p>
           <div className="flex justify-center overflow-x-auto scrollbar-none" style={{ scrollbarWidth: 'none' }}>
-          <div className="flex items-start gap-2 shrink-0">
-            {/* Score columns */}
-            {match.archerA.endScores.map((scoreA, i) => {
-              const scoreB = match.archerB.endScores[i] ?? 0;
-              const aWins = scoreA > scoreB;
-              const bWins = scoreB > scoreA;
-              return (
-                <div key={i} className="flex flex-col items-center gap-1 shrink-0 min-w-[44px]">
-                  <span className="text-[10px] text-[var(--text-muted)] font-semibold h-5 flex items-center">S{i + 1}</span>
-                  <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${
-                    aWins
-                      ? 'bg-[var(--accent-red)] border-[var(--accent-red)] text-white'
-                      : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'
-                  }`}>{scoreA}</div>
-                  <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${
-                    bWins
-                      ? 'bg-[var(--accent-blue)] border-[var(--accent-blue)] text-white'
-                      : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'
-                  }`}>{scoreB}</div>
-                </div>
-              );
-            })}
-
-            {/* Sets total */}
-            <div className="flex flex-col items-center gap-1 shrink-0 min-w-[44px]">
-              <span className="text-[10px] text-[var(--text-muted)] font-semibold h-5 flex items-center">Pts</span>
-              <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${
-                winnerA
-                  ? 'bg-[var(--accent-red)] border-[var(--accent-red)] text-white'
-                  : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'
-              }`}>{match.archerA.setScore ?? '-'}</div>
-              <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${
-                winnerB
-                  ? 'bg-[var(--accent-blue)] border-[var(--accent-blue)] text-white'
-                  : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'
-              }`}>{match.archerB.setScore ?? '-'}</div>
+            <div className="flex items-start gap-2 shrink-0">
+              {match.archerA.endScores.map((scoreA, i) => {
+                const scoreB = match.archerB.endScores[i] ?? 0;
+                const aWins = scoreA > scoreB;
+                const bWins = scoreB > scoreA;
+                return (
+                  <div key={i} className="flex flex-col items-center gap-1 shrink-0 min-w-[44px]">
+                    <span className="text-[10px] text-[var(--text-muted)] font-semibold h-5 flex items-center">S{i + 1}</span>
+                    <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${aWins ? 'bg-[var(--accent-red)] border-[var(--accent-red)] text-white' : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'}`}>{scoreA}</div>
+                    <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${bWins ? 'bg-[var(--accent-blue)] border-[var(--accent-blue)] text-white' : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'}`}>{scoreB}</div>
+                  </div>
+                );
+              })}
+              <div className="flex flex-col items-center gap-1 shrink-0 min-w-[44px]">
+                <span className="text-[10px] text-[var(--text-muted)] font-semibold h-5 flex items-center">Pts</span>
+                <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${winnerA ? 'bg-[var(--accent-red)] border-[var(--accent-red)] text-white' : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'}`}>{match.archerA.setScore ?? '-'}</div>
+                <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${winnerB ? 'bg-[var(--accent-blue)] border-[var(--accent-blue)] text-white' : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'}`}>{match.archerB.setScore ?? '-'}</div>
+              </div>
             </div>
-          </div>
           </div>
         </div>
       )}
 
-      {/* Avg arrow bar */}
+      {/* Avg arrow */}
       {hasAvg && (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[16px] font-black tabular-nums text-[var(--accent-red)]">
-              {avgA?.toFixed(2) ?? '—'}
-            </span>
+            <span className="text-[16px] font-black tabular-nums text-[var(--accent-red)]">{avgA?.toFixed(2) ?? '—'}</span>
             <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-widest">Avg Arrow</span>
-            <span className="text-[16px] font-black tabular-nums text-[var(--accent-blue)]">
-              {avgB?.toFixed(2) ?? '—'}
-            </span>
+            <span className="text-[16px] font-black tabular-nums text-[var(--accent-blue)]">{avgB?.toFixed(2) ?? '—'}</span>
           </div>
-          {/* Bar: red from left, blue from right — proportional share */}
           {avgA != null && avgB != null && (avgA + avgB) > 0 && (
             <div className="relative h-1.5 rounded-full overflow-hidden flex">
-              <div
-                className="h-full bg-[var(--accent-red)] rounded-l-full"
-                style={{ width: `${(avgA / (avgA + avgB)) * 100}%` }}
-              />
+              <div className="h-full bg-[var(--accent-red)] rounded-l-full" style={{ width: `${(avgA / (avgA + avgB)) * 100}%` }} />
               <div className="flex-1 h-full bg-[var(--accent-blue)] rounded-r-full" />
             </div>
           )}
@@ -183,13 +145,11 @@ function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
 function MatchCardSkeleton() {
   return (
     <div className="px-4 pb-6">
-      {/* Match nav */}
       <div className="flex items-center justify-between pb-3">
         <div className="skeleton w-7 h-7 rounded" />
         <div className="skeleton h-2.5 w-24 rounded" />
         <div className="skeleton w-7 h-7 rounded" />
       </div>
-      {/* Two archer cards + VS */}
       <div className="relative flex flex-col gap-2">
         <div className="skeleton h-[82px] rounded-2xl" />
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
@@ -197,7 +157,6 @@ function MatchCardSkeleton() {
         </div>
         <div className="skeleton h-[82px] rounded-2xl" />
       </div>
-      {/* Set by set */}
       <div className="mt-4 flex flex-col gap-2">
         <div className="skeleton h-2.5 w-20 rounded mx-auto" />
         <div className="flex gap-2 justify-center mt-1">
@@ -210,7 +169,6 @@ function MatchCardSkeleton() {
           ))}
         </div>
       </div>
-      {/* Avg bar */}
       <div className="mt-4 flex flex-col gap-2">
         <div className="flex justify-between">
           <div className="skeleton h-5 w-12 rounded" />
@@ -224,44 +182,24 @@ function MatchCardSkeleton() {
 }
 
 export function MobileBracketViewer() {
-  const { selectedId, selectedCode, allEvents, eventsLoaded } = useSelectedTournament();
-  const [data, setData] = useState<BracketResults | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [activeCode, setActiveCode] = useState('');
-  const [activeRound, setActiveRound] = useState('');
-  const [matchIdx, setMatchIdx] = useState(0);
+  const { selectedId, allEvents, eventsLoaded } = useSelectedTournament();
+  const {
+    data,
+    loading,
+    error,
+    activeCode,
+    activeRound,
+    matchIdx,
+    allRounds,
+    namedMatches,
+    setActiveCode,
+    setActiveRound,
+    setMatchIdx,
+  } = useBrackets();
 
   const bracketEvents = allEvents.filter(e => e.availableResults.includes('bracket'));
-
-  useEffect(() => {
-    if (!eventsLoaded) return;
-    const code = bracketEvents.some(e => e.code === selectedCode)
-      ? selectedCode
-      : (bracketEvents[0]?.code ?? '');
-    setActiveCode(code);
-  }, [eventsLoaded, selectedCode, allEvents]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!selectedId || !activeCode) return;
-    setLoading(true);
-    setData(null);
-    setError('');
-    fetch(`${API}/api/v1/tournaments/${selectedId}/events/${activeCode}/brackets`)
-      .then(r => r.json())
-      .then(d => {
-        if (d.error) throw new Error(d.error.message);
-        setData(d);
-        const rounds = Array.from(new Set(d.matches.map((m: BracketMatch) => m.round))) as string[];
-        const firstLive = rounds.find(r =>
-          d.matches.some((m: BracketMatch) => m.round === r && (m.archerA.name?.trim() || m.archerB.name?.trim()))
-        ) ?? rounds[0] ?? '';
-        setActiveRound(firstLive);
-        setMatchIdx(0);
-      })
-      .catch(e => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [selectedId, activeCode]);
+  const match = namedMatches[matchIdx] ?? namedMatches[0];
+  const totalMatches = namedMatches.length;
 
   if (!selectedId) return (
     <div className="flex items-center justify-center py-12 text-[13px] text-[var(--text-muted)]">
@@ -271,7 +209,6 @@ export function MobileBracketViewer() {
 
   if (!eventsLoaded) return (
     <div className="flex flex-col pb-6">
-      {/* Category divider + pills */}
       <div className="flex items-center gap-3 px-4 pt-4 pb-2">
         <div className="flex-1 h-px bg-[var(--border)]" />
         <div className="skeleton h-2.5 w-16 rounded" />
@@ -282,7 +219,6 @@ export function MobileBracketViewer() {
           {Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-7 w-12 rounded-lg" />)}
         </div>
       </div>
-      {/* Round divider + pills */}
       <div className="flex items-center gap-3 px-4 pt-2 pb-2">
         <div className="flex-1 h-px bg-[var(--border)]" />
         <div className="skeleton h-2.5 w-12 rounded" />
@@ -310,12 +246,6 @@ export function MobileBracketViewer() {
 
   if (!data && !loading) return null;
 
-  const allRounds = data ? Array.from(new Set(data.matches.map(m => m.round))) as string[] : [];
-  const roundMatches = data ? data.matches.filter(m => m.round === activeRound) : [];
-  const namedMatches = roundMatches.filter(m => m.archerA.name?.trim() || m.archerB.name?.trim());
-  const match = namedMatches[matchIdx] ?? namedMatches[0];
-  const totalMatches = namedMatches.length;
-
   return (
     <div className="flex flex-col">
       {/* Event selector */}
@@ -328,17 +258,15 @@ export function MobileBracketViewer() {
           </div>
           <div className="overflow-x-auto px-4 pb-3 shrink-0 scrollbar-none" style={{ scrollbarWidth: 'none' }}>
             <div className="flex gap-1.5 w-max">
-            {bracketEvents.map(e => (
-              <button
-                key={e.code}
-                onClick={() => setActiveCode(e.code)}
-                className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
-                  activeCode === e.code
-                    ? 'bg-[var(--accent-navy)] border-[var(--accent-navy)] text-white'
-                    : 'bg-[var(--bg-hover)] border-[var(--border)] text-[var(--text-secondary)]'
-                }`}
-              >{e.code}</button>
-            ))}
+              {bracketEvents.map(e => (
+                <button
+                  key={e.code}
+                  onClick={() => setActiveCode(e.code)}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${activeCode === e.code ? 'bg-[var(--accent-navy)] border-[var(--accent-navy)] text-white' : 'bg-[var(--bg-hover)] border-[var(--border)] text-[var(--text-secondary)]'}`}
+                >
+                  {e.code}
+                </button>
+              ))}
             </div>
           </div>
         </>
@@ -352,23 +280,19 @@ export function MobileBracketViewer() {
       </div>
       <div className="overflow-x-auto px-4 pb-3 shrink-0 scrollbar-none" style={{ scrollbarWidth: 'none' }}>
         <div className="flex gap-2 w-max">
-        {allRounds.map(round => (
-          <button
-            key={round}
-            onClick={() => { setActiveRound(round); setMatchIdx(0); }}
-            className={`px-3.5 py-1.5 rounded-full text-[12px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              activeRound === round
-                ? 'bg-[var(--accent-navy)] text-white'
-                : 'bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border)]'
-            }`}
-          >
-            {round}
-          </button>
-        ))}
+          {allRounds.map(round => (
+            <button
+              key={round}
+              onClick={() => { setActiveRound(round); setMatchIdx(0); }}
+              className={`px-3.5 py-1.5 rounded-full text-[12px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${activeRound === round ? 'bg-[var(--accent-navy)] text-white' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border)]'}`}
+            >
+              {round}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Match nav + card — skeleton while loading */}
+      {/* Match nav + card */}
       {loading ? (
         <MatchCardSkeleton />
       ) : match ? (

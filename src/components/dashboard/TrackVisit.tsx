@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { saveRecentTournament } from '@/components/dashboard/RecentTournaments';
-import type { Tournament } from '@/types/api';
+import type { Tournament } from '@/core/types';
 
 export function TrackVisit({ tournament }: { tournament: Tournament }) {
   useEffect(() => {

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import type { BracketMatch, BracketResults } from '@/types/api';
+import type { BracketMatch, BracketResults } from '@/core/types';
 
 type Discipline = 'recurve' | 'compound' | 'barebow';
 

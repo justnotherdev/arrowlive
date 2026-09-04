@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Star } from 'lucide-react';
 import { isFavorite, toggleFavorite } from '@/components/dashboard/FavoriteTournaments';
-import type { Tournament } from '@/types/api';
+import type { Tournament } from '@/core/types';
 
 export function FavoriteButton({ tournament }: { tournament: Tournament }) {
   const [fav, setFav] = useState(false);

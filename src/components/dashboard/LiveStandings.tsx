@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { QualificationResult, EventSummary } from '@/types/api';
+import type { QualificationResult, EventSummary } from '@/core/types';
 import { ChevronDown } from 'lucide-react';
 
 interface Props {

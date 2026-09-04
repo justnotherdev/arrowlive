@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { MobileCompactTournamentSelector } from './MobileCompactTournamentSelector';
 import { MobilePhaseTabs, type MobilePhase } from './MobilePhaseTabs';
-import { MobileQualification } from './MobileQualification';
-import { MobileBracketViewer } from './MobileBracketViewer';
+import { MobileQualification } from '@/features/qualification/presentation/MobileQualification';
+import { MobileBracketViewer } from '@/features/brackets/presentation/MobileBracketViewer';
 
 export function MobileDashboard() {
   const [phase, setPhase] = useState<MobilePhase>('qualification');
