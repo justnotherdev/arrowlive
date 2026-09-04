@@ -20,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="h-full flex flex-col overflow-hidden" style={{ background: "var(--bg-primary)" }}>
         <TopNav />
-        <main className="flex-1 overflow-hidden p-3">
+        <main className="flex-1 overflow-hidden p-3 flex flex-col min-h-0">
           {children}
         </main>
       </body>

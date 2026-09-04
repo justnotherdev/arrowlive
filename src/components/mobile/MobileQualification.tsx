@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSelectedTournament, type TournamentEvent } from '@/components/dashboard/SelectedTournamentContext';
 import { ArrowTarget } from '@/components/shared/ArrowTarget';
@@ -68,17 +68,29 @@ function AthleteDetail({ athlete, result, discipline, onBack }: AthleteDetailPro
     return null;
   })();
 
+  const targetContainerRef = useRef<HTMLDivElement>(null);
+  const [targetSize, setTargetSize] = useState(240);
+  useEffect(() => {
+    const el = targetContainerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(entries => {
+      const { width, height } = entries[0].contentRect;
+      setTargetSize(Math.floor(Math.min(width, height) * 0.88));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <div className="flex flex-col" style={{ minHeight: 'calc(100dvh - 120px)' }}>
-      {/* Header: back chevron | name centered | rank */}
-      <div className="flex items-center gap-2 px-4 pt-5 pb-4 shrink-0">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center gap-2 px-4 pt-3 pb-2 shrink-0">
         <button
           onClick={onBack}
           className="w-8 h-8 flex items-center justify-center text-[var(--accent-navy)] cursor-pointer active:opacity-50 transition-opacity shrink-0"
         >
           <ChevronLeft size={22} strokeWidth={2.5} />
         </button>
-
         <div className="flex-1 text-center">
           <p className="text-[17px] font-black text-[var(--text-primary)] leading-tight tracking-tight uppercase">
             {surname}
@@ -88,64 +100,62 @@ function AthleteDetail({ athlete, result, discipline, onBack }: AthleteDetailPro
           )}
         </div>
         <div className="w-8 shrink-0" />
-
       </div>
 
-      {/* Scrollable content */}
-      <div className="px-4 py-4 flex flex-col items-center gap-5">
-        {/* Score + discipline */}
-        <div className="text-center">
-          {discipline && (
-            <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">{discipline}</p>
-          )}
-          {total != null && (
-            <p className="text-[32px] font-black tabular-nums text-[var(--accent-navy)] leading-none mt-1">{total}</p>
-          )}
-        </div>
+      {/* Score + discipline */}
+      <div className="text-center pb-1">
+        {discipline && (
+          <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">{discipline}</p>
+        )}
+        {total != null && (
+          <p className="text-[28px] font-black tabular-nums text-[var(--accent-navy)] leading-none mt-0.5">{total}</p>
+        )}
+      </div>
 
-        {/* Arrow target */}
-        <div className="flex justify-center" style={{ width: '75vw', maxWidth: 300 }}>
-          <ArrowTarget
-            distances={athlete.distances}
-            discipline={discipline ?? 'recurve'}
-            size={Math.min(300, typeof window !== 'undefined' ? Math.round(window.innerWidth * 0.75) : 280)}
-            showScores={false}
-          />
-        </div>
+      {/* Arrow target — flex-1, fills all space between score and grid */}
+      <div ref={targetContainerRef} className="flex-1 flex items-center justify-center w-full min-h-0 overflow-hidden">
+        <ArrowTarget
+          distances={athlete.distances}
+          discipline={discipline ?? 'recurve'}
+          size={targetSize}
+          showScores={false}
+        />
+      </div>
 
-        {/* Metric grid — last cell spans 2 cols if count is odd */}
-        {(distScores.length > 0 || arrowAvg != null || tens != null || trend != null) && (() => {
-          const cells: { label: string; value: React.ReactNode }[] = [
-            ...distScores.map((d, i) => ({
-              label: d.label !== `dist-${i + 1}` ? d.label : `D${i + 1}`,
-              value: <p className="text-[22px] font-black tabular-nums text-[var(--text-primary)] mt-1 leading-none">{d.score}</p>,
-            })),
-            ...(arrowAvg != null ? [{
-              label: 'Average',
-              value: <p className="text-[22px] font-black tabular-nums text-[var(--accent-blue)] mt-1 leading-none">{arrowAvg.toFixed(1)}<span className="text-[12px] font-medium text-[var(--text-muted)]">/arr</span></p>,
-            }] : []),
-            ...(tens != null || xs != null ? [{
-              label: '10 / X',
-              value: <p className="text-[22px] font-black tabular-nums text-[var(--text-primary)] mt-1 leading-none">{tens ?? '—'}<span className="text-[12px] font-medium text-[var(--text-muted)]"> / {xs ?? '—'}</span></p>,
-            }] : []),
-            ...(trend != null ? [{
-              label: 'Trend',
-              value: <p className={`text-[22px] font-black tabular-nums mt-1 leading-none ${trend > 0 ? 'text-emerald-400' : trend < 0 ? 'text-[var(--accent-red)]' : 'text-[var(--text-muted)]'}`}>{trend > 0 ? '+' : ''}{trend.toFixed(1)}<span className="text-[12px] font-medium text-[var(--text-muted)]">%</span></p>,
-            }] : []),
-          ];
-          const isOdd = cells.length % 2 !== 0;
-          return (
-            <div className="grid grid-cols-2 gap-px bg-[var(--border)] rounded-xl overflow-hidden w-full max-w-xs">
+      {/* Metric grid — pinned to bottom */}
+      {(distScores.length > 0 || arrowAvg != null || tens != null || trend != null) && (() => {
+        const cells: { label: string; value: React.ReactNode }[] = [
+          ...distScores.map((d, i) => ({
+            label: d.label !== `dist-${i + 1}` ? d.label : `D${i + 1}`,
+            value: <p className="text-[17px] font-black tabular-nums text-[var(--text-primary)] mt-0.5 leading-none">{d.score}</p>,
+          })),
+          ...(arrowAvg != null ? [{
+            label: 'Average',
+            value: <p className="text-[17px] font-black tabular-nums text-[var(--accent-blue)] mt-0.5 leading-none">{arrowAvg.toFixed(1)}<span className="text-[9px] font-medium text-[var(--text-muted)]">/arr</span></p>,
+          }] : []),
+          ...(tens != null || xs != null ? [{
+            label: '10 / X',
+            value: <p className="text-[17px] font-black tabular-nums text-[var(--text-primary)] mt-0.5 leading-none">{tens ?? '—'}<span className="text-[9px] font-medium text-[var(--text-muted)]"> / {xs ?? '—'}</span></p>,
+          }] : []),
+          ...(trend != null ? [{
+            label: 'Trend',
+            value: <p className={`text-[17px] font-black tabular-nums mt-0.5 leading-none ${trend > 0 ? 'text-emerald-400' : trend < 0 ? 'text-[var(--accent-red)]' : 'text-[var(--text-muted)]'}`}>{trend > 0 ? '+' : ''}{trend.toFixed(1)}<span className="text-[9px] font-medium text-[var(--text-muted)]">%</span></p>,
+          }] : []),
+        ];
+        const isOdd = cells.length % 2 !== 0;
+        return (
+          <div className="shrink-0 px-4 pb-4 pt-2">
+            <div className="grid grid-cols-2 gap-px bg-[var(--border)] rounded-xl overflow-hidden w-full">
               {cells.map((cell, i) => (
-                <div key={i} className={`bg-[var(--bg-card)] px-4 py-3 ${isOdd && i === cells.length - 1 ? 'col-span-2' : ''}`}>
-                  <p className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">{cell.label}</p>
+                <div key={i} className={`bg-[var(--bg-card)] px-3 py-2 ${isOdd && i === cells.length - 1 ? 'col-span-2' : ''}`}>
+                  <p className="text-[9px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">{cell.label}</p>
                   {cell.value}
                 </div>
               ))}
             </div>
-          );
-        })()}
-      </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
@@ -221,7 +231,7 @@ export function MobileQualification() {
     const nameParts = displayName.toLowerCase().split(' ').filter(Boolean);
     const match = arrowData.athletes.find(a => nameParts.every(p => a.name.toLowerCase().includes(p)))
       ?? arrowData.athletes.find(a => a.name.toLowerCase().includes(nameParts[nameParts.length - 1]));
-    if (match) setDetailAthlete(match);
+    if (match) { setDetailAthlete(match); }
   }
 
   // Detail view — full-height replacement
@@ -245,7 +255,7 @@ export function MobileQualification() {
   );
 
   return (
-    <div className="flex flex-col">
+    <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
 
       {/* Event tabs */}
       {qualEvents.length > 1 && (

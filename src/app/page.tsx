@@ -34,7 +34,7 @@ export default function DashboardPage() {
   return (
     <SelectedTournamentProvider defaultId={defaultId}>
       {/* Mobile layout */}
-      <div className="flex md:hidden h-full min-h-0 w-full overflow-hidden">
+      <div className="flex md:hidden flex-1 min-h-0 w-full">
         <MobileDashboard />
       </div>
 

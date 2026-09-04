@@ -29,7 +29,7 @@ export function MobileDashboard() {
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0 w-full">
+    <div className="flex flex-col flex-1 min-h-0 w-full">
       {/* Tournament selector + theme toggle */}
       <div className="flex items-center gap-2 px-4 pt-4 pb-0 shrink-0">
         <div className="flex-1 min-w-0">
@@ -48,8 +48,8 @@ export function MobileDashboard() {
         <MobilePhaseTabs active={phase} onChange={setPhase} />
       </div>
 
-      {/* Content — scrollable */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      {/* Content — flex-col so h-full children resolve against the flex-allocated height */}
+      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
         {phase === 'qualification' ? (
           <MobileQualification />
         ) : (

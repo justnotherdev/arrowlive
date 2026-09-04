@@ -57,6 +57,11 @@ src/
   lib/                  API client helpers
 ```
 
+## Known improvements
+
+- **Athlete detail view layout (height chain)** — the bottom metric grid (D1/D2/Average/10×X) is clipped on mobile. Root cause: `main` in `layout.tsx` was `display: block`, breaking the `flex-1` height chain so the detail view overflowed by ~106px. Fix applied: `main` is now `flex flex-col min-h-0`. If clipping persists on specific devices, the proper long-term fix is propagating `flex-1 min-h-0` cleanly through the chain so the arrow target shrinks to give the grid room.
+- **Custom domain** — `arrowlive.justanotherdev.com` not yet configured on Vercel.
+
 ## Related
 
 - **[ianseo-results-api](https://github.com/justnotherdev/ianseo-results-api)** — the Fastify API that fetches and parses IANSEO data
