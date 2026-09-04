@@ -39,25 +39,26 @@ export function useSelectedTournament() {
 const STORAGE_KEY = 'arrowlive-selected-tournament';
 
 export function SelectedTournamentProvider({ defaultId, children }: { defaultId: string | null; children: ReactNode }) {
-  const [selectedId, _setSelectedId] = useState<string | null>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return saved;
-    }
-    return defaultId;
-  });
+  const [selectedId, _setSelectedId] = useState<string | null>(null);
   const [selectedCode, setSelectedCode] = useState('');
   const [allEvents, setAllEvents] = useState<TournamentEvent[]>([]);
   const [eventsLoaded, setEventsLoaded] = useState(false);
+
+  // Hydrate from localStorage after mount — must not run on server
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) { _setSelectedId(saved); return; }
+    if (defaultId) _setSelectedId(defaultId);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (defaultId && !selectedId) _setSelectedId(defaultId);
+  }, [defaultId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function setSelectedId(id: string) {
     _setSelectedId(id);
     localStorage.setItem(STORAGE_KEY, id);
   }
-
-  useEffect(() => {
-    if (defaultId && !selectedId) setSelectedId(defaultId);
-  }, [defaultId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reset code + events when tournament changes
   useEffect(() => {

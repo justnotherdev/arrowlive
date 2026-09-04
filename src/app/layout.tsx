@@ -1,10 +1,21 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "./globals.css";
 import { TopNav } from "@/components/layout/TopNav";
+import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
 
 export const metadata: Metadata = {
   title: "ArrowLive",
   description: "Live archery tournament results",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "ArrowLive",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -13,19 +24,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const jar = await cookies();
+  const theme = jar.get('arrowlive-theme')?.value === 'dark' ? 'dark' : undefined;
+
   return (
-    <html lang="en" className="h-full" suppressHydrationWarning>
-      <head>
-        {/* eslint-disable-next-line @next/next/no-before-interactive-script-outside-document */}
-        <script
-          id="theme-init"
-          // biome-ignore lint: inline script intentional for FOUC prevention
-          dangerouslySetInnerHTML={{ __html: `(function(){try{if(localStorage.getItem('arrowlive-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}})();` }}
-        />
-      </head>
+    <html lang="en" className="h-full" suppressHydrationWarning {...(theme ? { 'data-theme': theme } : {})}>
       <body className="h-full flex flex-col overflow-hidden" style={{ background: "var(--bg-primary)" }}>
         <TopNav />
+        <ServiceWorkerRegistrar />
         <main className="flex-1 overflow-hidden p-3 flex flex-col min-h-0" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))', paddingLeft: 'max(0.75rem, env(safe-area-inset-left))', paddingRight: 'max(0.75rem, env(safe-area-inset-right))' }}>
           {children}
         </main>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface Props {
   id: string;
@@ -8,12 +8,17 @@ interface Props {
 }
 
 const BASE = 'https://www.ianseo.net';
-const year = new Date().getFullYear();
 
 export function TournamentEmblem({ id, name }: Props) {
-  const [src, setSrc] = useState(`${BASE}/TourData/${year}/${id}/Header/topright.png`);
+  const [mounted, setMounted] = useState(false);
   const [tried, setTried] = useState(0);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => { setMounted(true); }, []);
+
+  const year = new Date().getFullYear();
+  const src0 = `${BASE}/TourData/${year}/${id}/Header/topright.png`;
+  const src1 = `${BASE}/TourData/${year}/${id}/Header/topleft.png`;
 
   const initials = name
     .split(' ')
@@ -22,14 +27,7 @@ export function TournamentEmblem({ id, name }: Props) {
     .map(w => w[0])
     .join('') || 'T';
 
-  function handleError() {
-    if (tried === 0) {
-      setSrc(`${BASE}/TourData/${year}/${id}/Header/topleft.png`);
-      setTried(1);
-    } else {
-      setFailed(true);
-    }
-  }
+  if (!mounted) return null;
 
   if (failed) {
     return (
@@ -40,9 +38,9 @@ export function TournamentEmblem({ id, name }: Props) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src}
+      src={tried === 0 ? src0 : src1}
       alt={name}
-      onError={handleError}
+      onError={() => tried === 0 ? setTried(1) : setFailed(true)}
       className="w-full h-full object-contain"
     />
   );

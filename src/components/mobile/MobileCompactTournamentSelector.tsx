@@ -81,7 +81,7 @@ export function MobileCompactTournamentSelector() {
             <TournamentEmblem id={selectedId} name={displayName ?? ''} />
           </div>
         ) : (
-          <div className="w-10 h-10 rounded-lg bg-[var(--bg-hover)] border border-[var(--border)] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-[var(--bg-hover)] border border-[var(--border)] flex items-center justify-center shrink-0 overflow-hidden">
             <Star size={16} className="text-[var(--text-muted)]" />
           </div>
         )}
@@ -106,7 +106,7 @@ export function MobileCompactTournamentSelector() {
       {sheetOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSheetOpen(false)} />
-          <div className="relative bg-[var(--bg-secondary)] border-t border-[var(--border)] rounded-t-2xl flex flex-col max-h-[75vh]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <div className="relative bg-[var(--bg-secondary)] border-t border-[var(--border)] rounded-t-2xl flex flex-col max-h-[75vh]" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
             {/* Drag handle */}
             <div className="flex justify-center pt-2.5 pb-1 shrink-0">
               <div className="w-9 h-1 rounded-full bg-[var(--border)]" />

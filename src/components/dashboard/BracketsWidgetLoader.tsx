@@ -103,9 +103,25 @@ export function BracketsWidgetLoader() {
   if (!eventsLoaded || loading) return <BracketsSkeleton />;
 
   if (!hasBrackets) return (
-    <div className="flex flex-col items-center justify-center h-full gap-1 text-center px-6">
-      <p className="text-[13px] font-medium text-[var(--text-secondary)]">No bracket data yet</p>
-      <p className="text-[11px] text-[var(--text-muted)]">Brackets are published after qualification ends</p>
+    <div className="flex flex-col items-center justify-center h-full gap-4 text-center px-8 py-[60px]">
+      {/* Bracket icon — two-round bracket shape */}
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" className="opacity-20" aria-hidden="true">
+        <rect x="2" y="8" width="12" height="8" rx="3" stroke="currentColor" strokeWidth="2" className="text-[var(--text-secondary)]" />
+        <rect x="2" y="24" width="12" height="8" rx="3" stroke="currentColor" strokeWidth="2" className="text-[var(--text-secondary)]" />
+        <rect x="2" y="32" width="12" height="8" rx="3" stroke="currentColor" strokeWidth="2" className="text-[var(--text-secondary)]" />
+        <rect x="18" y="16" width="12" height="8" rx="3" stroke="currentColor" strokeWidth="2" className="text-[var(--text-secondary)]" />
+        <rect x="18" y="28" width="12" height="8" rx="3" stroke="currentColor" strokeWidth="2" className="text-[var(--text-secondary)]" />
+        <rect x="34" y="20" width="12" height="8" rx="3" stroke="currentColor" strokeWidth="2" className="text-[var(--text-secondary)]" />
+        <path d="M14 12 H16 Q17 12 17 13 V20" stroke="currentColor" strokeWidth="1.5" className="text-[var(--text-secondary)]" strokeLinecap="round" />
+        <path d="M14 28 H16 Q17 28 17 27 V24" stroke="currentColor" strokeWidth="1.5" className="text-[var(--text-secondary)]" strokeLinecap="round" />
+        <path d="M14 36 H16 Q17 36 17 35 V32" stroke="currentColor" strokeWidth="1.5" className="text-[var(--text-secondary)]" strokeLinecap="round" />
+        <path d="M30 20 H32 Q33 20 33 21 V24" stroke="currentColor" strokeWidth="1.5" className="text-[var(--text-secondary)]" strokeLinecap="round" />
+        <path d="M30 32 H32 Q33 32 33 31 V28" stroke="currentColor" strokeWidth="1.5" className="text-[var(--text-secondary)]" strokeLinecap="round" />
+      </svg>
+      <div className="flex flex-col gap-1.5">
+        <p className="text-[14px] font-semibold text-[var(--text-secondary)]">Brackets not available yet</p>
+        <p className="text-[12px] text-[var(--text-muted)] leading-relaxed max-w-[200px]">Published once qualification ends and seeding is confirmed</p>
+      </div>
     </div>
   );
 

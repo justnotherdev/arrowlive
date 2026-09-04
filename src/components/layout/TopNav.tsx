@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { LayoutDashboard, Moon, Sun } from 'lucide-react';
+import { setTheme } from '@/app/actions';
 
 const navItems = [
   { label: 'Dashboard', icon: LayoutDashboard, href: '/' },
@@ -14,8 +15,7 @@ export function TopNav() {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('arrowlive-theme');
-    if (saved === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); setDark(true); }
+    setDark(document.documentElement.getAttribute('data-theme') === 'dark');
   }, []);
 
   function toggleTheme() {
@@ -23,11 +23,10 @@ export function TopNav() {
     setDark(next);
     if (next) {
       document.documentElement.setAttribute('data-theme', 'dark');
-      localStorage.setItem('arrowlive-theme', 'dark');
     } else {
       document.documentElement.removeAttribute('data-theme');
-      localStorage.setItem('arrowlive-theme', 'light');
     }
+    setTheme(next ? 'dark' : 'light');
   }
 
   return (

@@ -6,14 +6,14 @@ import { MobileCompactTournamentSelector } from './MobileCompactTournamentSelect
 import { MobilePhaseTabs, type MobilePhase } from './MobilePhaseTabs';
 import { MobileQualification } from '@/features/qualification/presentation/MobileQualification';
 import { MobileBracketViewer } from '@/features/brackets/presentation/MobileBracketViewer';
+import { setTheme } from '@/app/actions';
 
 export function MobileDashboard() {
   const [phase, setPhase] = useState<MobilePhase>('qualification');
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('arrowlive-theme');
-    if (saved === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); setDark(true); }
+    setDark(document.documentElement.getAttribute('data-theme') === 'dark');
   }, []);
 
   function toggleTheme() {
@@ -21,11 +21,10 @@ export function MobileDashboard() {
     setDark(next);
     if (next) {
       document.documentElement.setAttribute('data-theme', 'dark');
-      localStorage.setItem('arrowlive-theme', 'dark');
     } else {
       document.documentElement.removeAttribute('data-theme');
-      localStorage.setItem('arrowlive-theme', 'light');
     }
+    setTheme(next ? 'dark' : 'light');
   }
 
   return (

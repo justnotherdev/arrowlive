@@ -20,7 +20,7 @@ export function MobileTabBar({ active, onChange }: Props) {
   return (
     <div
       className="flex items-stretch shrink-0 bg-[var(--bg-card)] border-t border-[var(--border)]"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
     >
       {TABS.map(({ key, label, icon: Icon }) => {
         const isActive = active === key;

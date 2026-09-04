@@ -18,7 +18,7 @@ export function BottomTabBar({ activeTab, setActiveTab }: Props) {
   return (
     <nav
       className="flex md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[var(--bg-card)] border-t border-[var(--border)]"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
     >
       {tabs.map(({ key, label, Icon }) => {
         const active = activeTab === key;
