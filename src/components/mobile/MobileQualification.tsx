@@ -69,7 +69,7 @@ function AthleteDetail({ athlete, result, discipline, onBack }: AthleteDetailPro
   })();
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex flex-col" style={{ minHeight: 'calc(100dvh - 120px)' }}>
       {/* Header: back chevron | name centered | rank */}
       <div className="flex items-center gap-2 px-4 pt-5 pb-4 shrink-0">
         <button
@@ -92,7 +92,7 @@ function AthleteDetail({ athlete, result, discipline, onBack }: AthleteDetailPro
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto min-h-0 px-4 py-4 flex flex-col items-center gap-5">
+      <div className="px-4 py-4 flex flex-col items-center gap-5">
         {/* Score + discipline */}
         <div className="text-center">
           {discipline && (
