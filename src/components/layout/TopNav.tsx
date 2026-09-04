@@ -30,7 +30,7 @@ export function TopNav() {
   }
 
   return (
-    <header className="relative flex items-center px-5 md:h-16 shrink-0 border-b border-[var(--border)] bg-[var(--bg-card)] gap-4" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.06)', paddingTop: 'calc(env(safe-area-inset-top) + 1.1rem)', paddingBottom: '0.75rem', paddingLeft: 'max(1.25rem, env(safe-area-inset-left))', paddingRight: 'max(1.25rem, env(safe-area-inset-right))' }}>
+    <header className="relative flex items-center px-5 md:h-16 shrink-0 border-b border-[var(--border)] bg-[var(--bg-card)] gap-4" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.06)', paddingTop: 'calc(env(safe-area-inset-top) + 2rem)', paddingBottom: '0.75rem', paddingLeft: 'max(1.25rem, env(safe-area-inset-left))', paddingRight: 'max(1.25rem, env(safe-area-inset-right))' }}>
       {/* Logo — centered on mobile, left-aligned on desktop */}
       <Link href="/" className="md:shrink-0 select-none absolute left-1/2 -translate-x-1/2 md:static md:left-auto md:translate-x-0">
         <span className="text-[20px] md:text-[17px] font-black italic tracking-tight leading-none">
