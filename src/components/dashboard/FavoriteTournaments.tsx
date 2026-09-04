@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { Plus, Star, Trash2, Search, ExternalLink } from 'lucide-react';
 import { TournamentEmblem } from '@/components/shared/TournamentEmblem';
 import { FindTournamentModal } from './FindTournamentModal';
@@ -43,7 +42,13 @@ export function FavoriteTournaments() {
   const [showModal, setShowModal] = useState(false);
   const { selectedId, setSelectedId } = useSelectedTournament();
 
-  useEffect(() => { setFavorites(getFavorites()); }, []);
+  useEffect(() => {
+    async function loadFavorites() {
+      setFavorites(getFavorites());
+    }
+
+    void loadFavorites();
+  }, []);
 
   function remove(id: string) {
     const next = favorites.filter(f => f.id !== id);

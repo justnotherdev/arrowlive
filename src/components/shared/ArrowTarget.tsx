@@ -129,7 +129,6 @@ function computePlacements(
         const ringW = (outerMap[score] ?? 48) - (innerMap[score] ?? 0);
         // Place arrow within its own ring, scatter by up to 40% of ring width
         const baseR = radiusMap[score] ?? inner;
-        const scatterAngle = hash(distIdx, endIdx, arrowIdx + 2) * Math.PI * 2;
         const scatterDist = ringW * 0.4 * (hash(distIdx, endIdx, arrowIdx + 10) - 0.5);
         // Group arrows of same end around shared anchor angle, vary per arrow
         const arrowAngle = anchorAngle + (hash(distIdx, endIdx, arrowIdx + 20) - 0.5) * 1.2;

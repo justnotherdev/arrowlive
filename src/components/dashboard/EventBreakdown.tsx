@@ -8,10 +8,6 @@ const DISCIPLINE_COLORS: Record<string, string> = {
   barebow: '#7c6f9f',
 };
 
-const GENDER_LABEL: Record<string, string> = {
-  men: 'M', women: 'W', mixed: 'X',
-};
-
 function disciplineColor(d: string | null) {
   return DISCIPLINE_COLORS[d ?? ''] ?? 'var(--text-muted)';
 }

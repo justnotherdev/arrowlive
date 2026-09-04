@@ -21,17 +21,26 @@ export function TopClubs() {
 
   useEffect(() => {
     if (!selectedId || !eventsLoaded) return;
-    if (qualEvents.length === 0) { setClubs([]); return; }
 
-    setLoading(true);
-    Promise.all(
-      qualEvents.map(e =>
-        fetch(`${API}/api/v1/tournaments/${selectedId}/events/${e.code}/qualification`)
-          .then(r => r.json())
-          .then(res => res?.results ?? [])
-          .catch(() => [])
-      )
-    ).then(responses => {
+    let cancelled = false;
+
+    async function loadClubs() {
+      if (qualEvents.length === 0) {
+        setClubs([]);
+        return;
+      }
+
+      setLoading(true);
+      const responses = await Promise.all(
+        qualEvents.map(e =>
+          fetch(`${API}/api/v1/tournaments/${selectedId}/events/${e.code}/qualification`)
+            .then(r => r.json())
+            .then(res => res?.results ?? [])
+            .catch(() => [])
+        )
+      );
+      if (cancelled) return;
+
       const map = new Map<string, ClubEntry>();
       for (const results of responses) {
         for (const r of results) {
@@ -48,7 +57,11 @@ export function TopClubs() {
         (b.gold * 3 + b.silver * 2 + b.bronze) - (a.gold * 3 + a.silver * 2 + a.bronze)
       );
       setClubs(sorted);
-    }).finally(() => setLoading(false));
+      setLoading(false);
+    }
+
+    void loadClubs();
+    return () => { cancelled = true; };
   }, [selectedId, eventsLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

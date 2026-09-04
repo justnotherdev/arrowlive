@@ -8,7 +8,13 @@ import type { Tournament } from '@/core/types';
 export function FavoriteButton({ tournament }: { tournament: Tournament }) {
   const [fav, setFav] = useState(false);
 
-  useEffect(() => { setFav(isFavorite(tournament.id)); }, [tournament.id]);
+  useEffect(() => {
+    async function syncFavorite() {
+      setFav(isFavorite(tournament.id));
+    }
+
+    void syncFavorite();
+  }, [tournament.id]);
 
   function toggle() {
     const next = toggleFavorite({

@@ -41,10 +41,14 @@ export function RecentTournaments() {
   const [items, setItems] = useState<RecentTournament[]>([]);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('arrowlive-recent');
-      if (stored) setItems(JSON.parse(stored));
-    } catch {}
+    async function loadRecent() {
+      try {
+        const stored = localStorage.getItem('arrowlive-recent');
+        if (stored) setItems(JSON.parse(stored));
+      } catch {}
+    }
+
+    void loadRecent();
   }, []);
 
   function remove(id: string) {

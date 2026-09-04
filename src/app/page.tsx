@@ -17,19 +17,25 @@ export default function DashboardPage() {
   const [defaultId, setDefaultId] = useState<string | null>(null);
 
   useEffect(() => {
-    const favs = getFavorites();
-    if (favs.length > 0) {
-      setDefaultId(favs[0].id);
-      return;
-    }
-    fetch(`${API}/api/v1/tournaments`)
-      .then(r => r.json())
-      .then(d => {
+    if (defaultId) return;
+
+    async function loadDefaultTournament() {
+      const favoriteId = getFavorites()[0]?.id ?? null;
+      if (favoriteId) {
+        setDefaultId(favoriteId);
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API}/api/v1/tournaments`);
+        const d = await res.json();
         const first = d.tournaments?.[0]?.id ?? null;
         if (first) setDefaultId(first);
-      })
-      .catch(() => {});
-  }, []);
+      } catch {}
+    }
+
+    void loadDefaultTournament();
+  }, [defaultId]);
 
   return (
     <SelectedTournamentProvider defaultId={defaultId}>

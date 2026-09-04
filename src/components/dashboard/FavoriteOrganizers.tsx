@@ -14,10 +14,14 @@ export function FavoriteOrganizers() {
   const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('arrowlive-favorite-organizers');
-      if (saved) setFavorites(JSON.parse(saved));
-    } catch {}
+    async function loadFavorites() {
+      try {
+        const saved = localStorage.getItem('arrowlive-favorite-organizers');
+        if (saved) setFavorites(JSON.parse(saved));
+      } catch {}
+    }
+
+    void loadFavorites();
   }, []);
 
   return (

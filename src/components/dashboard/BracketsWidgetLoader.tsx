@@ -66,32 +66,37 @@ export function BracketsWidgetLoader() {
   const [data, setData] = useState<BracketResults | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [activeCode, setActiveCode] = useState('');
 
   const bracketEvents = allEvents.filter(e => e.availableResults.includes('bracket'));
   const hasBrackets = bracketEvents.length > 0;
-
-  useEffect(() => {
-    if (!eventsLoaded) return;
-    const code = bracketEvents.some(e => e.code === selectedCode)
-      ? selectedCode
-      : (bracketEvents[0]?.code ?? '');
-    setActiveCode(code);
-  }, [eventsLoaded, selectedCode, allEvents]); // eslint-disable-line react-hooks/exhaustive-deps
+  const activeCode = bracketEvents.some(e => e.code === selectedCode)
+    ? selectedCode
+    : (bracketEvents[0]?.code ?? '');
 
   useEffect(() => {
     if (!selectedId || !activeCode) return;
-    setLoading(true);
-    setData(null);
-    setError('');
-    fetch(`${API}/api/v1/tournaments/${selectedId}/events/${activeCode}/brackets`)
-      .then(r => r.json())
-      .then(d => {
+
+    let cancelled = false;
+
+    async function loadBrackets() {
+      setLoading(true);
+      setData(null);
+      setError('');
+
+      try {
+        const res = await fetch(`${API}/api/v1/tournaments/${selectedId}/events/${activeCode}/brackets`);
+        const d = await res.json();
         if (d.error) throw new Error(d.error.message);
-        setData(d);
-      })
-      .catch(e => setError(e.message))
-      .finally(() => setLoading(false));
+        if (!cancelled) setData(d);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Unable to load brackets');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadBrackets();
+    return () => { cancelled = true; };
   }, [selectedId, activeCode]);
 
   if (!selectedId) return (
@@ -131,5 +136,5 @@ export function BracketsWidgetLoader() {
 
   if (!data) return <BracketsSkeleton />;
 
-  return <BracketsWidget data={data} activeCode={activeCode} />;
+  return <BracketsWidget data={data} />;
 }

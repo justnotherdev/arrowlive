@@ -26,28 +26,35 @@ function formatDateRange(date: FavoriteTournament['date']): string | null {
 export function MobileCompactTournamentSelector() {
   const { selectedId, setSelectedId } = useSelectedTournament();
   const [favorites, setFavorites] = useState<FavoriteTournament[]>([]);
-  const [selected, setSelected] = useState<FavoriteTournament | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [showFind, setShowFind] = useState(false);
-  const [tournamentName, setTournamentName] = useState<string | null>(null);
+  const [fetchedTournament, setFetchedTournament] = useState<{ id: string; name: string | null } | null>(null);
 
-  useEffect(() => { setFavorites(getFavorites()); }, []);
+  const selected = selectedId ? favorites.find(f => f.id === selectedId) ?? null : null;
 
-  // Sync selected fav from selectedId
   useEffect(() => {
-    if (!selectedId) { setSelected(null); return; }
-    const fav = getFavorites().find(f => f.id === selectedId);
-    if (fav) { setSelected(fav); return; }
-    // Not in favorites — fetch name
+    async function loadFavorites() {
+      setFavorites(getFavorites());
+    }
+
+    void loadFavorites();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId || selected) return;
+
+    let cancelled = false;
     fetch(`${API}/api/v1/tournaments/${selectedId}`)
       .then(r => r.json())
-      .then(d => setTournamentName(d.name ?? null))
+      .then(d => {
+        if (!cancelled) setFetchedTournament({ id: selectedId, name: d.name ?? null });
+      })
       .catch(() => {});
-  }, [selectedId]);
+    return () => { cancelled = true; };
+  }, [selectedId, selected]);
 
   function pick(f: FavoriteTournament) {
     setSelectedId(f.id);
-    setSelected(f);
     setSheetOpen(false);
   }
 
@@ -65,7 +72,7 @@ export function MobileCompactTournamentSelector() {
     setFavorites(next);
   }
 
-  const displayName = selected?.name ?? tournamentName;
+  const displayName = selected?.name ?? (fetchedTournament?.id === selectedId ? fetchedTournament.name : null);
   const displayCountry = selected?.country ?? null;
   const displayDate = selected ? formatDateRange(selected.date) : null;
 

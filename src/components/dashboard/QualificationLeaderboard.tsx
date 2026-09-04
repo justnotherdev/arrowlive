@@ -21,70 +21,91 @@ export function QualificationLeaderboard() {
   const [results, setResults] = useState<QualResult[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selectedDiscipline, setSelectedDiscipline] = useState<string | null>(null);
   const [arrowData, setArrowData] = useState<QualificationArrowsResponse | null>(null);
   const [selectedAthlete, setSelectedAthlete] = useState<AthleteArrows | null>(null);
-  const [arrowsLoading, setArrowsLoading] = useState(false);
   const [showScores, setShowScores] = useState(false);
 
   // Fetch all events for this tournament and push to shared context
   useEffect(() => {
     if (!selectedId) return;
-    setResults([]);
-    setError(null);
-    setLoading(true);
-    setArrowData(null);
-    setSelectedAthlete(null);
 
-    Promise.all([
-      fetch(`${API}/api/v1/tournaments/${selectedId}/events`).then(r => r.json()),
-      fetch(`${API}/api/v1/tournaments/${selectedId}`).then(r => r.json()),
-    ]).then(([evData]) => {
-      const nonTeam: TournamentEvent[] = (evData.events ?? []).filter((e: TournamentEvent) => !e.isTeam);
-      setAllEvents(nonTeam);
-      setEventsLoaded(true);
-      const qualEvents = nonTeam.filter(e => e.availableResults.includes('qualification'));
-      if (qualEvents.length > 0) {
-        setSelectedCode(qualEvents[0].code);
-        setSelectedDiscipline(qualEvents[0].discipline);
-      } else {
-        setLoading(false);
+    let cancelled = false;
+
+    async function loadEvents() {
+      setResults([]);
+      setError(null);
+      setLoading(true);
+      setArrowData(null);
+      setSelectedAthlete(null);
+
+      try {
+        const [evData] = await Promise.all([
+          fetch(`${API}/api/v1/tournaments/${selectedId}/events`).then(r => r.json()),
+          fetch(`${API}/api/v1/tournaments/${selectedId}`).then(r => r.json()),
+        ]);
+        if (cancelled) return;
+
+        const nonTeam: TournamentEvent[] = (evData.events ?? []).filter((e: TournamentEvent) => !e.isTeam);
+        setAllEvents(nonTeam);
+        setEventsLoaded(true);
+        const qualEvents = nonTeam.filter(e => e.availableResults.includes('qualification'));
+        if (qualEvents.length > 0) {
+          setSelectedCode(qualEvents[0].code);
+        } else {
+          setLoading(false);
+        }
+      } catch {
+        if (!cancelled) {
+          setEventsLoaded(true);
+          setLoading(false);
+        }
       }
-    }).catch(() => { setEventsLoaded(true); setLoading(false); });
-  }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+    }
 
-  // Sync discipline when code changes
-  useEffect(() => {
-    const ev = allEvents.find(e => e.code === selectedCode);
-    if (ev) setSelectedDiscipline(ev.discipline);
-  }, [selectedCode, allEvents]);
+    void loadEvents();
+    return () => { cancelled = true; };
+  }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!selectedId || !selectedCode) return;
-    setLoading(true);
-    setError(null);
-    setArrowData(null);
-    setSelectedAthlete(null);
 
-    Promise.all([
-      fetch(`${API}/api/v1/tournaments/${selectedId}/events/${selectedCode}/qualification`).then(r => r.json()),
-      fetch(`${API}/api/v1/tournaments/${selectedId}/events/${selectedCode}/arrows`).then(r => r.json()).catch(() => null),
-    ]).then(([qualData, arrowsData]) => {
-      if (qualData.error) {
-        setError(qualData.error.message);
-        setResults([]);
-      } else {
-        setResults(qualData.results ?? []);
+    let cancelled = false;
+
+    async function loadQualification() {
+      setLoading(true);
+      setError(null);
+      setArrowData(null);
+      setSelectedAthlete(null);
+
+      try {
+        const [qualData, arrowsData] = await Promise.all([
+          fetch(`${API}/api/v1/tournaments/${selectedId}/events/${selectedCode}/qualification`).then(r => r.json()),
+          fetch(`${API}/api/v1/tournaments/${selectedId}/events/${selectedCode}/arrows`).then(r => r.json()).catch(() => null),
+        ]);
+        if (cancelled) return;
+
+        if (qualData.error) {
+          setError(qualData.error.message);
+          setResults([]);
+        } else {
+          setResults(qualData.results ?? []);
+        }
+        if (arrowsData?.athletes?.length) {
+          setArrowData(arrowsData);
+          setSelectedAthlete(arrowsData.athletes[0]);
+        }
+      } catch {
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      if (arrowsData?.athletes?.length) {
-        setArrowData(arrowsData);
-        setSelectedAthlete(arrowsData.athletes[0]);
-      }
-    }).catch(() => {})
-    .finally(() => setLoading(false));
+    }
+
+    void loadQualification();
+    return () => { cancelled = true; };
   }, [selectedId, selectedCode]);
 
   const qualEvents = allEvents.filter(e => e.availableResults.includes('qualification'));
+  const selectedDiscipline = allEvents.find(e => e.code === selectedCode)?.discipline ?? null;
   const top = results.slice(0, 8);
   const avg = results.length > 0
     ? Math.round(results.reduce((s, r) => s + r.scores.total, 0) / results.length)
@@ -375,4 +396,3 @@ export function QualificationLeaderboard() {
     </div>
   );
 }
-

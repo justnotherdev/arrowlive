@@ -44,16 +44,17 @@ export function SelectedTournamentProvider({ defaultId, children }: { defaultId:
   const [allEvents, setAllEvents] = useState<TournamentEvent[]>([]);
   const [eventsLoaded, setEventsLoaded] = useState(false);
 
-  // Hydrate from localStorage after mount — must not run on server
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) { _setSelectedId(saved); return; }
-    if (defaultId) _setSelectedId(defaultId);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (selectedId) return;
 
-  useEffect(() => {
-    if (defaultId && !selectedId) _setSelectedId(defaultId);
-  }, [defaultId]); // eslint-disable-line react-hooks/exhaustive-deps
+    async function hydrateSelection() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const next = saved ?? defaultId;
+      if (next) _setSelectedId(next);
+    }
+
+    void hydrateSelection();
+  }, [defaultId, selectedId]);
 
   function setSelectedId(id: string) {
     _setSelectedId(id);
@@ -62,9 +63,13 @@ export function SelectedTournamentProvider({ defaultId, children }: { defaultId:
 
   // Reset code + events when tournament changes
   useEffect(() => {
-    setSelectedCode('');
-    setAllEvents([]);
-    setEventsLoaded(false);
+    async function resetTournamentState() {
+      setSelectedCode('');
+      setAllEvents([]);
+      setEventsLoaded(false);
+    }
+
+    void resetTournamentState();
   }, [selectedId]);
 
   return (

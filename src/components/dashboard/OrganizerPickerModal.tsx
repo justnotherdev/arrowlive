@@ -45,14 +45,16 @@ export function OrganizerPickerModal({ onSave, onClose }: Props) {
     }
     load();
 
-    // Load previously saved
-    try {
-      const saved = localStorage.getItem('arrowlive-favorite-organizers');
-      if (saved) {
+    async function loadSelected() {
+      try {
+        const saved = localStorage.getItem('arrowlive-favorite-organizers');
+        if (!saved) return;
         const names: string[] = JSON.parse(saved).map((o: Organizer) => o.name);
         setSelected(new Set(names));
-      }
-    } catch {}
+      } catch {}
+    }
+
+    void loadSelected();
   }, []);
 
   function toggle(name: string) {

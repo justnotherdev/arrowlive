@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSelectedTournament } from '@/components/dashboard/SelectedTournamentContext';
 import { useBrackets } from '../domain/use-brackets';
@@ -27,7 +28,7 @@ function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
     if (!match.winner || match.winner !== side) return null;
     if (isFinal) return match.winner === side ? <span className="text-[14px] leading-none">🥇</span> : <span className="text-[14px] leading-none">🥈</span>;
     if (isBronze) return <span className="text-[14px] leading-none">🥉</span>;
-    return <img src="/trophy.png" alt="winner" width={14} height={14} className="shrink-0" />;
+    return <Image src="/trophy.png" alt="winner" width={14} height={14} className="shrink-0" />;
   }
 
   const winnerA = match.winner === 'A';

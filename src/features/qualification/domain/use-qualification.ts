@@ -37,7 +37,6 @@ export function useQualification(): UseQualificationState {
   const [arrowData, setArrowData] = useState<QualificationArrowsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedDiscipline, setSelectedDiscipline] = useState<string | null>(null);
   const [detailAthlete, setDetailAthlete] = useState<AthleteArrows | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -46,15 +45,21 @@ export function useQualification(): UseQualificationState {
   // Bootstrap events
   useEffect(() => {
     if (!selectedId) return;
-    setResults([]);
-    setError(null);
-    setLoading(true);
-    setArrowData(null);
-    setDetailAthlete(null);
 
-    fetch(`${API}/api/v1/tournaments/${selectedId}/events`)
-      .then(r => r.json())
-      .then(evData => {
+    let cancelled = false;
+
+    async function loadEvents() {
+      setResults([]);
+      setError(null);
+      setLoading(true);
+      setArrowData(null);
+      setDetailAthlete(null);
+
+      try {
+        const res = await fetch(`${API}/api/v1/tournaments/${selectedId}/events`);
+        const evData = await res.json();
+        if (cancelled) return;
+
         const nonTeam = (evData.events ?? []).filter((e: { isTeam: boolean }) => !e.isTeam);
         setAllEvents(nonTeam);
         setEventsLoaded(true);
@@ -63,39 +68,57 @@ export function useQualification(): UseQualificationState {
         );
         if (qualEvents.length > 0) {
           setSelectedCode(qualEvents[0].code);
-          setSelectedDiscipline(qualEvents[0].discipline);
         } else {
           setLoading(false);
         }
-      })
-      .catch(() => { setEventsLoaded(true); setLoading(false); });
-  }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+      } catch {
+        if (!cancelled) {
+          setEventsLoaded(true);
+          setLoading(false);
+        }
+      }
+    }
 
-  // Sync discipline when code changes
-  useEffect(() => {
-    const ev = allEvents.find(e => e.code === selectedCode);
-    if (ev) setSelectedDiscipline(ev.discipline);
-  }, [selectedCode, allEvents]);
+    void loadEvents();
+    return () => { cancelled = true; };
+  }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch results + arrows
   useEffect(() => {
-    if (!selectedId || !selectedCode) return;    setLoading(true);
-    setError(null);
-    setArrowData(null);
-    setDetailAthlete(null);
+    if (!selectedId || !selectedCode) return;
 
-    Promise.all([
-      fetchQualificationResults(selectedId, selectedCode),
-      fetchQualificationArrows(selectedId, selectedCode),
-    ])
-      .then(([qualData, arrowsData]) => {
+    let cancelled = false;
+    const tournamentId = selectedId;
+    const eventCode = selectedCode;
+
+    async function loadQualification() {
+      setLoading(true);
+      setError(null);
+      setArrowData(null);
+      setDetailAthlete(null);
+
+      try {
+        const [qualData, arrowsData] = await Promise.all([
+          fetchQualificationResults(tournamentId, eventCode),
+          fetchQualificationArrows(tournamentId, eventCode),
+        ]);
+        if (cancelled) return;
+
         setResults(qualData.results);
         setLiveStatus(qualData.liveStatus);
         if (arrowsData) setArrowData(arrowsData);
-      })
-      .catch(err => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [selectedId, selectedCode, refreshTick]); // eslint-disable-line react-hooks/exhaustive-deps
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Unable to load qualification');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadQualification();
+    return () => { cancelled = true; };
+  }, [selectedId, selectedCode, refreshTick]);
+
+  const selectedDiscipline = allEvents.find(e => e.code === selectedCode)?.discipline ?? null;
 
   function refresh() {
     setRefreshTick(t => t + 1);

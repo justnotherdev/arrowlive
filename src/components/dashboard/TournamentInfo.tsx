@@ -27,13 +27,27 @@ export function TournamentInfo() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!selectedId) { setTournament(null); return; }
-    setLoading(true);
-    fetch(`${API}/api/v1/tournaments/${selectedId}`)
-      .then(r => r.json())
-      .then(d => setTournament(d))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    let cancelled = false;
+
+    async function loadTournament() {
+      if (!selectedId) {
+        setTournament(null);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const res = await fetch(`${API}/api/v1/tournaments/${selectedId}`);
+        const data = await res.json();
+        if (!cancelled) setTournament(data);
+      } catch {
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadTournament();
+    return () => { cancelled = true; };
   }, [selectedId]);
 
   if (!selectedId) return (
@@ -103,7 +117,7 @@ export function TournamentInfo() {
               rel="noopener noreferrer"
               className="self-end mt-1 px-1 rounded-xl bg-[var(--bg-hover)] border border-[var(--border)] shadow-md hover:shadow-lg hover:border-[var(--accent-navy)] transition-all opacity-80 hover:opacity-100"
             >
-              <img src="/ianseo-logo.png" alt="ianseo.net" className="h-8 w-auto ianseo-logo" />
+              <Image src="/ianseo-logo.png" alt="ianseo.net" width={81} height={32} className="h-8 w-auto ianseo-logo" />
             </a>
           )}
         </div>

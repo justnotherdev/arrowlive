@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 interface Props {
   id: string;
@@ -10,11 +10,8 @@ interface Props {
 const BASE = 'https://www.ianseo.net';
 
 export function TournamentEmblem({ id, name }: Props) {
-  const [mounted, setMounted] = useState(false);
   const [tried, setTried] = useState(0);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => { setMounted(true); }, []);
 
   const year = new Date().getFullYear();
   const src0 = `${BASE}/TourData/${year}/${id}/Header/topright.png`;
@@ -26,8 +23,6 @@ export function TournamentEmblem({ id, name }: Props) {
     .slice(0, 2)
     .map(w => w[0])
     .join('') || 'T';
-
-  if (!mounted) return null;
 
   if (failed) {
     return (

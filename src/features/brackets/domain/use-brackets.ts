@@ -36,17 +36,29 @@ export function useBrackets(): UseBracketsState {
     const code = bracketEvents.some(e => e.code === selectedCode)
       ? selectedCode
       : (bracketEvents[0]?.code ?? '');
-    setActiveCode(code);
+
+    async function syncActiveCode() {
+      setActiveCode(code);
+    }
+
+    void syncActiveCode();
   }, [eventsLoaded, selectedCode, allEvents]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!selectedId || !activeCode) return;
-    setLoading(true);
-    setData(null);
-    setError('');
 
-    fetchBracketResults(selectedId, activeCode)
-      .then(d => {
+    let cancelled = false;
+    const tournamentId = selectedId;
+    const eventCode = activeCode;
+
+    async function loadBrackets() {
+      setLoading(true);
+      setData(null);
+      setError('');
+
+      try {
+        const d = await fetchBracketResults(tournamentId, eventCode);
+        if (cancelled) return;
         setData(d);
         const rounds = Array.from(new Set(d.matches.map((m: BracketMatch) => m.round))) as string[];
         const firstLive =
@@ -55,9 +67,15 @@ export function useBrackets(): UseBracketsState {
           ) ?? rounds[0] ?? '';
         setActiveRound(firstLive);
         setMatchIdx(0);
-      })
-      .catch(e => setError(e.message))
-      .finally(() => setLoading(false));
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Unable to load brackets');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadBrackets();
+    return () => { cancelled = true; };
   }, [selectedId, activeCode]);
 
   const allRounds = data ? (Array.from(new Set(data.matches.map(m => m.round))) as string[]) : [];

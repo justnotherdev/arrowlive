@@ -52,13 +52,22 @@ export function FindTournamentModal({ onAdd, onClose }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setList([]);
-    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080'}/api/v1/tournaments/browse?year=${year}`)
-      .then(r => r.json())
-      .then(d => { if (!cancelled) setList(d.tournaments ?? []); })
-      .catch(() => { if (!cancelled) setList([]); })
-      .finally(() => { if (!cancelled) setLoading(false); });
+
+    async function loadTournaments() {
+      setLoading(true);
+      setList([]);
+      try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080'}/api/v1/tournaments/browse?year=${year}`);
+        const data = await res.json();
+        if (!cancelled) setList(data.tournaments ?? []);
+      } catch {
+        if (!cancelled) setList([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadTournaments();
     return () => { cancelled = true; };
   }, [year]);
 
@@ -83,7 +92,8 @@ export function FindTournamentModal({ onAdd, onClose }: Props) {
   function toggle(id: string) {
     setSelected(prev => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }

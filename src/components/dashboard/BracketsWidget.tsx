@@ -1,18 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { ChevronDown } from 'lucide-react';
 import type { BracketMatch, BracketResults } from '@/core/types';
 
-type Discipline = 'recurve' | 'compound' | 'barebow';
-
-function getCategoryDiscipline(cat: string): Discipline {
-  if (cat.toUpperCase().startsWith('C')) return 'compound';
-  if (cat.toUpperCase().startsWith('BB')) return 'barebow';
-  return 'recurve';
-}
-
-export function BracketsWidget({ data, activeCode }: { data: BracketResults; activeCode: string }) {
+export function BracketsWidget({ data }: { data: BracketResults }) {
   const [activeRound, setActiveRound] = useState(() => {
     const rounds = Array.from(new Set(data.matches.map((m: BracketMatch) => m.round)));
     return rounds.find(r =>
@@ -21,7 +14,6 @@ export function BracketsWidget({ data, activeCode }: { data: BracketResults; act
   });
   const [activeMatchIdx, setActiveMatchIdx] = useState(0);
 
-  const discipline = getCategoryDiscipline(activeCode);
   const allRounds = Array.from(new Set(data.matches.map(m => m.round)));
   const roundMatches = data.matches.filter(m => m.round === activeRound);
   const match = roundMatches[activeMatchIdx] ?? roundMatches[0];
@@ -78,7 +70,7 @@ export function BracketsWidget({ data, activeCode }: { data: BracketResults; act
                 <div className={`flex items-center gap-2 p-2 rounded-xl border ${match.winner === 'A' ? 'border-[var(--accent-red)]/40' : 'border-[var(--border)]'} bg-[var(--bg-hover)] min-w-0`}>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      {medalFor('A') ? <span className="text-[14px] shrink-0">{medalFor('A')}</span> : match.winner === 'A' && <img src="/trophy.png" alt="winner" width={13} height={13} className="shrink-0" />}
+                      {medalFor('A') ? <span className="text-[14px] shrink-0">{medalFor('A')}</span> : match.winner === 'A' && <Image src="/trophy.png" alt="winner" width={13} height={13} className="shrink-0" />}
                       <p className="text-[13px] font-bold text-[var(--text-primary)] leading-snug truncate">{match.archerA.name}</p>
                     </div>
                     <p className="text-[10px] text-[var(--text-secondary)] mt-0.5 truncate">
@@ -94,7 +86,7 @@ export function BracketsWidget({ data, activeCode }: { data: BracketResults; act
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <p className="text-[13px] font-bold text-[var(--text-primary)] leading-snug truncate">{match.archerB.name}</p>
-                      {medalFor('B') ? <span className="text-[14px] shrink-0">{medalFor('B')}</span> : match.winner === 'B' && <img src="/trophy.png" alt="winner" width={13} height={13} className="shrink-0" />}
+                      {medalFor('B') ? <span className="text-[14px] shrink-0">{medalFor('B')}</span> : match.winner === 'B' && <Image src="/trophy.png" alt="winner" width={13} height={13} className="shrink-0" />}
                     </div>
                     <p className="text-[10px] text-[var(--text-secondary)] mt-0.5 truncate">
                       {match.archerB.seed ? `#${match.archerB.seed} · ` : ''}
@@ -122,7 +114,7 @@ export function BracketsWidget({ data, activeCode }: { data: BracketResults; act
             <div className={`hidden md:flex items-center gap-2 p-2 rounded-xl border ${match.winner === 'A' ? 'border-[var(--accent-red)]/40' : 'border-[var(--border)]'} bg-[var(--bg-hover)] min-w-0`}>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
-                  {medalFor('A') ? <span className="text-[14px] shrink-0">{medalFor('A')}</span> : match.winner === 'A' && <img src="/trophy.png" alt="winner" width={13} height={13} className="shrink-0" />}
+                  {medalFor('A') ? <span className="text-[14px] shrink-0">{medalFor('A')}</span> : match.winner === 'A' && <Image src="/trophy.png" alt="winner" width={13} height={13} className="shrink-0" />}
                   <p className="text-[13px] font-bold text-[var(--text-primary)] leading-snug truncate">{match.archerA.name}</p>
                 </div>
                 <p className="text-[10px] text-[var(--text-secondary)] mt-0.5 truncate">
@@ -144,7 +136,7 @@ export function BracketsWidget({ data, activeCode }: { data: BracketResults; act
               <div className="flex-1 min-w-0 text-right">
                 <div className="flex items-center justify-end gap-1.5">
                   <p className="text-[13px] font-bold text-[var(--text-primary)] leading-snug truncate">{match.archerB.name}</p>
-                  {medalFor('B') ? <span className="text-[14px] shrink-0">{medalFor('B')}</span> : match.winner === 'B' && <img src="/trophy.png" alt="winner" width={13} height={13} className="shrink-0" />}
+                  {medalFor('B') ? <span className="text-[14px] shrink-0">{medalFor('B')}</span> : match.winner === 'B' && <Image src="/trophy.png" alt="winner" width={13} height={13} className="shrink-0" />}
                 </div>
                 <p className="text-[10px] text-[var(--text-secondary)] mt-0.5 truncate">
                   {match.archerB.seed ? `#${match.archerB.seed} · ` : ''}

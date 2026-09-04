@@ -15,7 +15,11 @@ export function TopNav() {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    setDark(document.documentElement.getAttribute('data-theme') === 'dark');
+    async function syncTheme() {
+      setDark(document.documentElement.getAttribute('data-theme') === 'dark');
+    }
+
+    void syncTheme();
   }, []);
 
   function toggleTheme() {
