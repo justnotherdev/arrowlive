@@ -99,9 +99,22 @@ export function FindTournamentModal({ onAdd, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-[var(--bg-secondary)] border border-[var(--border)] rounded-2xl shadow-2xl flex flex-col" style={{ maxHeight: '80vh' }}>
+
+      {/* Sheet: full-height on mobile, dialog on desktop */}
+      <div
+        className="relative w-full md:max-w-lg bg-[var(--bg-secondary)] md:border border-[var(--border)] md:rounded-2xl md:shadow-2xl flex flex-col rounded-t-2xl"
+        style={{
+          height: 'calc(100dvh - 3rem)',
+          maxHeight: '100%',
+          paddingBottom: 'env(safe-area-inset-bottom)',
+        }}
+      >
+        {/* Drag handle — mobile only */}
+        <div className="flex md:hidden justify-center pt-2.5 pb-1 shrink-0">
+          <div className="w-9 h-1 rounded-full bg-[var(--border)]" />
+        </div>
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)] shrink-0">
@@ -109,8 +122,8 @@ export function FindTournamentModal({ onAdd, onClose }: Props) {
             <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">Find Tournaments</h2>
             <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Search by name or ID, filter by year and country</p>
           </div>
-          <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[var(--bg-hover)] transition-colors cursor-pointer">
-            <X size={14} className="text-[var(--text-secondary)]" />
+          <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center bg-[var(--bg-hover)] border border-[var(--border)] cursor-pointer">
+            <X size={12} className="text-[var(--text-secondary)]" />
           </button>
         </div>
 
@@ -219,18 +232,30 @@ export function FindTournamentModal({ onAdd, onClose }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 border-t border-[var(--border)] shrink-0 flex items-center justify-between">
-          <span className="text-[11px] text-[var(--text-muted)]">
-            {selected.size === 0 ? 'Select tournaments to add' : `${selected.size} selected`}
-          </span>
+        <div className="px-4 py-3 border-t border-[var(--border)] shrink-0">
+          {/* Mobile: full-width button */}
           <button
             onClick={handleAdd}
             disabled={selected.size === 0}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[12px] font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-default bg-[var(--accent-navy)] text-white hover:opacity-90"
+            className="md:hidden w-full flex items-center justify-center gap-2 h-12 rounded-xl text-[14px] font-bold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-default bg-[var(--accent-navy)] text-white"
           >
-            <Plus size={13} />
-            Add {selected.size > 0 ? selected.size : ''} to favorites
+            <Plus size={15} />
+            {selected.size > 0 ? `Add ${selected.size} to favorites` : 'Add to favorites'}
           </button>
+          {/* Desktop: compact row */}
+          <div className="hidden md:flex items-center justify-between">
+            <span className="text-[11px] text-[var(--text-muted)]">
+              {selected.size === 0 ? 'Select tournaments to add' : `${selected.size} selected`}
+            </span>
+            <button
+              onClick={handleAdd}
+              disabled={selected.size === 0}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[12px] font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-default bg-[var(--accent-navy)] text-white hover:opacity-90"
+            >
+              <Plus size={13} />
+              Add {selected.size > 0 ? selected.size : ''} to favorites
+            </button>
+          </div>
         </div>
       </div>
     </div>
