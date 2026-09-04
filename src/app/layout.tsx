@@ -30,10 +30,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en" className="h-full" suppressHydrationWarning style={{ background: "var(--bg-card)" }} {...(theme ? { 'data-theme': theme } : {})}>
-      <body className="h-full flex flex-col overflow-hidden" style={{ background: "var(--bg-primary)" }}>
+      <body className="h-full flex flex-col overflow-hidden">
         <TopNav />
         <ServiceWorkerRegistrar />
-        <main className="flex-1 overflow-hidden p-3 flex flex-col min-h-0" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))', paddingLeft: 'max(0.75rem, env(safe-area-inset-left))', paddingRight: 'max(0.75rem, env(safe-area-inset-right))' }}>
+        <main className="flex-1 overflow-hidden p-3 flex flex-col min-h-0 bg-[var(--bg-primary)]" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))', paddingLeft: 'max(0.75rem, env(safe-area-inset-left))', paddingRight: 'max(0.75rem, env(safe-area-inset-right))' }}>
           {children}
         </main>
       </body>
