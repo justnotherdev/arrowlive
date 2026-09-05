@@ -92,6 +92,7 @@ export function AthleteDetail({ athlete, result, discipline, onBack }: AthleteDe
           showScores={false}
         />
       </div>
+      <p className="text-[10px] text-[var(--text-muted)] text-center px-6 pb-1 shrink-0">Arrow positions are estimated</p>
 
       {/* Metric grid */}
       {(distScores.length > 0 || arrowAvg != null || tens != null || trend != null) && (() => {

@@ -66,16 +66,16 @@ export function TopNav() {
       </div>
 
       {/* Right controls */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 ml-auto">
         {/* Theme toggle — desktop only */}
         <button
           onClick={toggleTheme}
           title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="hidden md:flex w-8 h-8 rounded-lg items-center justify-center bg-[var(--bg-card)] border border-[var(--border)] cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
+          className="flex w-9 h-9 rounded-full items-center justify-center bg-[var(--bg-hover)] cursor-pointer hover:bg-[var(--border)] active:bg-[var(--border)] transition-colors"
         >
           {dark
-            ? <Sun size={14} className="text-[var(--text-secondary)]" />
-            : <Moon size={14} className="text-[var(--text-secondary)]" />
+            ? <Sun size={15} className="text-[var(--text-secondary)]" />
+            : <Moon size={15} className="text-[var(--text-secondary)]" />
           }
         </button>
       </div>

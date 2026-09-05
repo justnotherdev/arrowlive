@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef, useState, useCallback, useLayoutEffect } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSelectedTournament } from '@/components/dashboard/SelectedTournamentContext';
@@ -184,6 +184,142 @@ export function MobileBracketViewer() {
   const match = namedMatches[matchIdx] ?? namedMatches[0];
   const totalMatches = namedMatches.length;
 
+  // Drag state — refs to avoid re-renders during active drag
+  const containerRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const adjacentRef = useRef<HTMLDivElement>(null);
+  const touchStartX = useRef(0);
+  const isDragging = useRef(false);
+  const dragDir = useRef<'left' | 'right' | null>(null);
+  const [adjacentIdx, setAdjacentIdx] = useState<number | null>(null);
+
+  // After matchIdx changes (button nav), make sure adjacent is cleared
+  useLayoutEffect(() => {
+    setAdjacentIdx(null);
+  }, [matchIdx]);
+
+  const applyDrag = useCallback((dx: number) => {
+    const track = trackRef.current;
+    const adj = adjacentRef.current;
+    const w = containerRef.current?.offsetWidth ?? 390;
+    if (!track || !adj) return;
+    track.style.transform = `translateX(${dx}px)`;
+    const dir = dx < 0 ? 'left' : 'right';
+    const adjOffset = dir === 'left' ? w + dx : -w + dx;
+    adj.style.transform = `translateX(${adjOffset}px)`;
+  }, []);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    isDragging.current = true;
+    dragDir.current = null;
+    const track = trackRef.current;
+    const adj = adjacentRef.current;
+    if (track) track.style.transition = 'none';
+    if (adj) adj.style.transition = 'none';
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!isDragging.current) return;
+    const dx = e.touches[0].clientX - touchStartX.current;
+    if (Math.abs(dx) < 5) return;
+
+    const goingLeft = dx < 0;
+    const goingRight = dx > 0;
+    const canLeft = matchIdx < totalMatches - 1;
+    const canRight = matchIdx > 0;
+
+    if (goingLeft && !canLeft) {
+      // rubber-band resistance
+      applyDrag(dx * 0.2);
+      dragDir.current = null;
+      return;
+    }
+    if (goingRight && !canRight) {
+      applyDrag(dx * 0.2);
+      dragDir.current = null;
+      return;
+    }
+
+    const newDir = goingLeft ? 'left' : 'right';
+    if (dragDir.current !== newDir) {
+      // First time we know the direction — set adjacent card index
+      dragDir.current = newDir;
+      const adjIdx = newDir === 'left' ? matchIdx + 1 : matchIdx - 1;
+      setAdjacentIdx(adjIdx);
+    }
+
+    applyDrag(dx);
+  }, [matchIdx, totalMatches, applyDrag]);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    if (!isDragging.current) return;
+    isDragging.current = false;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const w = containerRef.current?.offsetWidth ?? 390;
+    const THRESHOLD = w * 0.35;
+    const track = trackRef.current;
+    const adj = adjacentRef.current;
+    const transition = 'transform 0.28s cubic-bezier(0.25,0.46,0.45,0.94)';
+
+    if (track) track.style.transition = transition;
+    if (adj) adj.style.transition = transition;
+
+    if (Math.abs(dx) >= THRESHOLD && dragDir.current) {
+      // Complete — fly current card out, adjacent slides to 0
+      if (track) track.style.transform = `translateX(${dx < 0 ? -w : w}px)`;
+      if (adj) adj.style.transform = `translateX(0)`;
+      const nextIdx = dragDir.current === 'left' ? matchIdx + 1 : matchIdx - 1;
+      setTimeout(() => {
+        setMatchIdx(nextIdx);
+        setAdjacentIdx(null);
+        if (track) { track.style.transition = 'none'; track.style.transform = 'translateX(0)'; }
+        if (adj) { adj.style.transition = 'none'; adj.style.transform = ''; }
+      }, 290);
+    } else {
+      // Snap back
+      if (track) track.style.transform = 'translateX(0)';
+      if (adj) {
+        const w2 = containerRef.current?.offsetWidth ?? 390;
+        adj.style.transform = dragDir.current === 'left' ? `translateX(${w2}px)` : `translateX(${-w2}px)`;
+      }
+      setTimeout(() => {
+        setAdjacentIdx(null);
+        if (adj) { adj.style.transition = 'none'; adj.style.transform = ''; }
+      }, 290);
+    }
+  }, [matchIdx, setMatchIdx]);
+
+  const navigate = useCallback((dir: 'left' | 'right') => {
+    const nextIdx = dir === 'left' ? matchIdx + 1 : matchIdx - 1;
+    if (nextIdx < 0 || nextIdx >= totalMatches) return;
+    const w = containerRef.current?.offsetWidth ?? 390;
+    const transition = 'transform 0.28s cubic-bezier(0.25,0.46,0.45,0.94)';
+    const track = trackRef.current;
+    const adj = adjacentRef.current;
+
+    // Place adjacent card off-screen in the incoming direction
+    setAdjacentIdx(nextIdx);
+    // Defer one frame so the adjacent card is in the DOM before we animate
+    requestAnimationFrame(() => {
+      const adjEl = adjacentRef.current;
+      if (!adjEl) return;
+      adjEl.style.transition = 'none';
+      adjEl.style.transform = `translateX(${dir === 'left' ? w : -w}px)`;
+      // Second frame: animate both
+      requestAnimationFrame(() => {
+        if (track) { track.style.transition = transition; track.style.transform = `translateX(${dir === 'left' ? -w : w}px)`; }
+        if (adjEl) { adjEl.style.transition = transition; adjEl.style.transform = 'translateX(0)'; }
+        setTimeout(() => {
+          setMatchIdx(nextIdx);
+          setAdjacentIdx(null);
+          if (track) { track.style.transition = 'none'; track.style.transform = 'translateX(0)'; }
+          if (adjEl) { adjEl.style.transition = 'none'; adjEl.style.transform = ''; }
+        }, 290);
+      });
+    });
+  }, [matchIdx, totalMatches, setMatchIdx]);
+
   if (!selectedId) return (
     <div className="flex items-center justify-center py-12 text-[13px] text-[var(--text-muted)]">
       Select a tournament
@@ -285,7 +421,7 @@ export function MobileBracketViewer() {
         <>
           <div className="flex items-center justify-between px-4 pb-3 shrink-0">
             <button
-              onClick={() => setMatchIdx(i => Math.max(0, i - 1))}
+              onClick={() => navigate('right')}
               disabled={matchIdx === 0 || totalMatches <= 1}
               className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-25 cursor-pointer disabled:cursor-default transition-opacity"
             >
@@ -295,15 +431,35 @@ export function MobileBracketViewer() {
               Match {matchIdx + 1}{totalMatches > 1 ? ` / ${totalMatches}` : ''}
             </span>
             <button
-              onClick={() => setMatchIdx(i => Math.min(totalMatches - 1, i + 1))}
+              onClick={() => navigate('left')}
               disabled={matchIdx >= totalMatches - 1 || totalMatches <= 1}
               className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-25 cursor-pointer disabled:cursor-default transition-opacity"
             >
               <ChevronRight size={18} strokeWidth={2.5} />
             </button>
           </div>
-          <div className="px-4 pb-8">
-            <MatchCard match={match} round={activeRound} />
+          <div
+            ref={containerRef}
+            className="relative overflow-hidden"
+            style={{ touchAction: 'pan-y' }}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+          >
+            {/* Current card */}
+            <div ref={trackRef} className="px-4 pb-8" style={{ willChange: 'transform' }}>
+              <MatchCard match={match} round={activeRound} />
+            </div>
+            {/* Adjacent card — only rendered during drag */}
+            {adjacentIdx != null && namedMatches[adjacentIdx] && (
+              <div
+                ref={adjacentRef}
+                className="absolute inset-0 px-4 pb-8"
+                style={{ willChange: 'transform' }}
+              >
+                <MatchCard match={namedMatches[adjacentIdx]} round={activeRound} />
+              </div>
+            )}
           </div>
         </>
       ) : (

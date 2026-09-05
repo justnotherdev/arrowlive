@@ -81,7 +81,7 @@ export function MobileCompactTournamentSelector() {
       {/* Compact card */}
       <button
         onClick={() => setSheetOpen(true)}
-        className="w-full flex items-center gap-3 px-4 py-3 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl cursor-pointer active:bg-[var(--bg-hover)] transition-colors"
+        className="w-full flex items-center gap-3 px-4 py-2.5 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl cursor-pointer active:bg-[var(--bg-hover)] transition-colors"
       >
         {selectedId ? (
           <div className="w-10 h-10 rounded-lg bg-[var(--bg-hover)] border border-[var(--border)] flex items-center justify-center shrink-0 overflow-hidden">
