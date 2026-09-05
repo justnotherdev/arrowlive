@@ -8,7 +8,7 @@ import type { QualResult } from '@/features/qualification/domain/types';
 
 function splitName(name: string): [string, string] {
   const parts = name.trim().split(' ').filter(Boolean);
-  if (parts.length <= 1) return [name, ''];
+  if (parts.length <= 1) return ['', name];
   const surnames = parts.filter(p => p === p.toUpperCase() && /[A-Z]/.test(p));
   const firstnames = parts.filter(p => p !== p.toUpperCase() || !/[A-Z]/.test(p));
   if (surnames.length > 0) return [firstnames.join(' '), surnames.join(' ')];
@@ -23,10 +23,11 @@ interface AthleteDetailProps {
   athlete: AthleteArrows;
   result: QualResult | undefined;
   discipline: string | null;
+  rank: number | null;
   onBack: () => void;
 }
 
-export function AthleteDetail({ athlete, result, discipline, onBack }: AthleteDetailProps) {
+export function AthleteDetail({ athlete, result, discipline, rank, onBack }: AthleteDetailProps) {
   const [firstname, surname] = splitName(result?.athlete.displayName ?? athlete.name);
   const distScores = result?.scores.distances ?? [];
   const arrowAvg = result?.scores.arrowAvg ?? null;
@@ -73,10 +74,12 @@ export function AthleteDetail({ athlete, result, discipline, onBack }: AthleteDe
         <div className="w-8 shrink-0" />
       </div>
 
-      {/* Score + discipline */}
+      {/* Score + discipline context */}
       <div className="text-center pb-1">
-        {discipline && (
-          <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">{discipline}</p>
+        {(discipline || rank != null) && (
+          <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">
+            {[discipline, rank != null ? `Rank #${rank}` : null].filter(Boolean).join(' · ')}
+          </p>
         )}
         {total != null && (
           <p className="text-[28px] font-black tabular-nums text-[var(--accent-navy)] leading-none mt-0.5">{total}</p>

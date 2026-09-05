@@ -10,6 +10,7 @@ interface QualResult {
   rank: number;
   athlete: { displayName: string };
   club: { code: string | null; name: string | null };
+  members?: string[];
   scores: { total: number; tens: number | null; xs: number | null; distances: { label: string; score: number }[]; arrowAvg: number | null; distanceAvgs: number[] | null };
   qualificationStatus: 'qualified' | 'not-qualified' | null;
 }
@@ -45,10 +46,10 @@ export function QualificationLeaderboard() {
         ]);
         if (cancelled) return;
 
-        const nonTeam: TournamentEvent[] = (evData.events ?? []).filter((e: TournamentEvent) => !e.isTeam);
-        setAllEvents(nonTeam);
+        const allEvts: TournamentEvent[] = (evData.events ?? []);
+        setAllEvents(allEvts);
         setEventsLoaded(true);
-        const qualEvents = nonTeam.filter(e => e.availableResults.includes('qualification'));
+        const qualEvents = allEvts.filter(e => e.availableResults.includes('qualification') && !e.isTeam);
         if (qualEvents.length > 0) {
           setSelectedCode(qualEvents[0].code);
         } else {
@@ -104,7 +105,7 @@ export function QualificationLeaderboard() {
     return () => { cancelled = true; };
   }, [selectedId, selectedCode]);
 
-  const qualEvents = allEvents.filter(e => e.availableResults.includes('qualification'));
+  const qualEvents = allEvents.filter(e => e.availableResults.includes('qualification')).filter((e, i, arr) => arr.findIndex(x => x.code === e.code) === i);
   const selectedDiscipline = allEvents.find(e => e.code === selectedCode)?.discipline ?? null;
   const top = results.slice(0, 8);
   const avg = results.length > 0
@@ -287,7 +288,10 @@ export function QualificationLeaderboard() {
                         </td>
                         <td className="px-2 py-2">
                           <p className="text-[12px] font-medium text-[var(--text-primary)]">{r.athlete.displayName}</p>
-                          <p className="text-[10px] text-[var(--text-muted)] mt-0.5">{r.club.name ?? r.club.code ?? ''}</p>
+                          {r.members && r.members.length > 0
+                            ? <p className="text-[9.5px] text-[var(--text-muted)] mt-0.5 leading-snug">{r.members.join(' · ')}</p>
+                            : <p className="text-[10px] text-[var(--text-muted)] mt-0.5">{r.club.name ?? r.club.code ?? ''}</p>
+                          }
                         </td>
                         <td className="px-2 py-2 text-right">
                           <span className="text-[13px] font-bold text-[var(--text-primary)] tabular-nums">{r.scores.total}</span>

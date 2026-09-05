@@ -2,10 +2,13 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 
+export type CompetitionType = 'individual' | 'team' | 'mixed';
+
 export interface TournamentEvent {
   code: string;
   name: string;
   discipline: string | null;
+  gender: string | null;
   isTeam: boolean;
   availableResults: string[];
 }
@@ -19,6 +22,8 @@ interface SelectedTournamentContextValue {
   setAllEvents: (events: TournamentEvent[]) => void;
   eventsLoaded: boolean;
   setEventsLoaded: (loaded: boolean) => void;
+  competitionType: CompetitionType;
+  setCompetitionType: (type: CompetitionType) => void;
 }
 
 const Ctx = createContext<SelectedTournamentContextValue>({
@@ -30,6 +35,8 @@ const Ctx = createContext<SelectedTournamentContextValue>({
   setAllEvents: () => {},
   eventsLoaded: false,
   setEventsLoaded: () => {},
+  competitionType: 'individual',
+  setCompetitionType: () => {},
 });
 
 export function useSelectedTournament() {
@@ -41,8 +48,14 @@ const STORAGE_KEY = 'arrowlive-selected-tournament';
 export function SelectedTournamentProvider({ defaultId, children }: { defaultId: string | null; children: ReactNode }) {
   const [selectedId, _setSelectedId] = useState<string | null>(null);
   const [selectedCode, setSelectedCode] = useState('');
-  const [allEvents, setAllEvents] = useState<TournamentEvent[]>([]);
+  const [allEvents, _setAllEvents] = useState<TournamentEvent[]>([]);
+
+  function setAllEvents(events: TournamentEvent[]) {
+    const seen = new Set<string>();
+    _setAllEvents(events.filter(e => { if (seen.has(e.code)) return false; seen.add(e.code); return true; }));
+  }
   const [eventsLoaded, setEventsLoaded] = useState(false);
+  const [competitionType, setCompetitionType] = useState<CompetitionType>('individual');
 
   useEffect(() => {
     if (selectedId) return;
@@ -67,13 +80,14 @@ export function SelectedTournamentProvider({ defaultId, children }: { defaultId:
       setSelectedCode('');
       setAllEvents([]);
       setEventsLoaded(false);
+      setCompetitionType('individual');
     }
 
     void resetTournamentState();
   }, [selectedId]);
 
   return (
-    <Ctx.Provider value={{ selectedId, setSelectedId, selectedCode, setSelectedCode, allEvents, setAllEvents, eventsLoaded, setEventsLoaded }}>
+    <Ctx.Provider value={{ selectedId, setSelectedId, selectedCode, setSelectedCode, allEvents, setAllEvents, eventsLoaded, setEventsLoaded, competitionType, setCompetitionType }}>
       {children}
     </Ctx.Provider>
   );

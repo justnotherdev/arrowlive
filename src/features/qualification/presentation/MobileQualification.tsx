@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useSelectedTournament } from '@/components/dashboard/SelectedTournamentContext';
 import { useQualification } from '../domain/use-qualification';
@@ -17,7 +17,7 @@ function rankColor(rank: number) {
 
 function splitName(name: string): [string, string] {
   const parts = name.trim().split(' ').filter(Boolean);
-  if (parts.length <= 1) return [name, ''];
+  if (parts.length <= 1) return ['', name];
   const surnames = parts.filter(p => p === p.toUpperCase() && /[A-Z]/.test(p));
   const firstnames = parts.filter(p => p !== p.toUpperCase() || !/[A-Z]/.test(p));
   if (surnames.length > 0) return [firstnames.join(' '), surnames.join(' ')];
@@ -28,8 +28,9 @@ function toTitle(s: string): string {
   return s.replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
 }
 
-export function MobileQualification() {
-  const { selectedId, selectedCode, setSelectedCode, allEvents } = useSelectedTournament();
+
+export function MobileQualification({ selectorRow }: { selectorRow?: ReactNode }) {
+  const { selectedId, selectedCode, allEvents, competitionType } = useSelectedTournament();
   const {
     results,
     liveStatus,
@@ -60,7 +61,6 @@ export function MobileQualification() {
     const dy = e.touches[0].clientY - touchStartY.current;
     if (dy <= 0 || el.scrollTop > 0) { pulling.current = false; return; }
     pulling.current = true;
-    // Resist the pull with rubber-band feel
     const dampened = Math.min(dy * 0.45, MAX_PULL);
     setPullY(dampened);
   }, []);
@@ -81,19 +81,21 @@ export function MobileQualification() {
     }
   }, [loading, refreshing]);
 
-  const qualEvents = allEvents.filter(e => e.availableResults.includes('qualification'));
+  const isTeamMode = competitionType !== 'individual';
 
-  // Detail view — full-height replacement
+  // Detail view — individual only
   if (detailAthlete) {
     const nameParts = detailAthlete.name.toLowerCase().split(' ').filter(Boolean);
     const result = results.find(r =>
       nameParts.every(p => r.athlete.displayName.toLowerCase().includes(p)),
     );
+    const rank = result?.rank ?? null;
     return (
       <AthleteDetail
         athlete={detailAthlete}
         result={result}
         discipline={selectedDiscipline}
+        rank={rank}
         onBack={closeDetail}
       />
     );
@@ -106,6 +108,9 @@ export function MobileQualification() {
   );
 
   const progress = Math.min(pullY / PULL_THRESHOLD, 1);
+  const isLive = liveStatus && !liveStatus.finished && liveStatus.arrowsShot > 0;
+  const isCompleted = liveStatus?.finished;
+  const isNotStarted = liveStatus && !liveStatus.finished && liveStatus.arrowsShot === 0;
 
   return (
     <div
@@ -114,7 +119,7 @@ export function MobileQualification() {
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
     >
-      {/* Pull indicator — sits above the scrollable content */}
+      {/* Pull indicator */}
       <div
         className="absolute top-0 left-0 right-0 flex items-center justify-center pointer-events-none z-10"
         style={{ height: 40, transform: `translateY(${pullY - 40}px)`, transition: pullY === 0 ? 'transform 0.2s ease' : 'none' }}
@@ -128,57 +133,52 @@ export function MobileQualification() {
         </svg>
       </div>
 
-      {/* Scrollable content — translates down during pull */}
+      {/* Scrollable content — no transform here so sticky children work */}
       <div
         ref={scrollRef}
         className="flex-1 min-h-0 overflow-y-auto flex flex-col overscroll-none"
-        style={{ transform: `translateY(${pullY}px)`, transition: pullY === 0 ? 'transform 0.2s ease' : 'none' }}
       >
+      {/* Sticky header: selector row + status banner grouped so they stick together */}
+      <div className="sticky top-0 z-10 flex flex-col">
+        {selectorRow}
 
-      {/* Event tabs */}
-      {qualEvents.length > 1 && (
-        <>
-          <div className="flex items-center gap-3 px-4 pt-4 pb-2 shrink-0">
-            <div className="flex-1 h-px bg-[var(--border)]" />
-            <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-widest shrink-0">Category</span>
-            <div className="flex-1 h-px bg-[var(--border)]" />
-          </div>
-          <div className="overflow-x-auto px-4 pb-3 shrink-0 scrollbar-none" style={{ scrollbarWidth: 'none' }}>
-            <div className="flex gap-2 w-max">
-              {qualEvents.map(e => (
-                <button
-                  key={e.code}
-                  onClick={() => setSelectedCode(e.code)}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
-                    selectedCode === e.code
-                      ? 'bg-[var(--accent-navy)] border-[var(--accent-navy)] text-white'
-                      : 'bg-[var(--bg-hover)] border-[var(--border)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {e.code}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* Live status banner */}
-      {!loading && liveStatus && !liveStatus.finished && liveStatus.arrowsShot > 0 && (
-        <div className="mx-4 mt-2 mb-1 flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-hover)] border border-[var(--border)]">
-          <span className="relative flex h-2 w-2 shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-          </span>
-          <span className="text-[11px] font-bold text-red-500 uppercase tracking-wider">Live</span>
-          <span className="text-[11px] text-[var(--text-muted)]">
-            {liveStatus.arrowsShot} / {liveStatus.maxArrows} arrows
-          </span>
-          <span className="ml-auto text-[10px] text-[var(--text-muted)]">
-            {Math.round((liveStatus.arrowsShot / liveStatus.maxArrows) * 100)}%
-          </span>
+      {/* Status banner */}
+      {!loading && liveStatus && (
+        <div className="mx-4 mt-0 mb-3 flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-hover)] border border-[var(--border)]">
+          {isLive && (
+            <>
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+              </span>
+              <span className="text-[11px] font-bold text-red-500 uppercase tracking-wider">Live</span>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                {liveStatus.arrowsShot} / {liveStatus.maxArrows} arrows
+              </span>
+              <span className="ml-auto text-[10px] text-[var(--text-muted)]">
+                {Math.round((liveStatus.arrowsShot / liveStatus.maxArrows) * 100)}%
+              </span>
+            </>
+          )}
+          {isNotStarted && (
+            <>
+              <span className="h-2 w-2 rounded-full bg-[var(--text-muted)] shrink-0" />
+              <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">Not started</span>
+            </>
+          )}
+          {isCompleted && (
+            <>
+              <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+              <span className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider">Completed</span>
+              <span className="ml-auto text-[10px] text-[var(--text-muted)]">{results.length} {isTeamMode ? 'teams' : 'archers'}</span>
+            </>
+          )}
         </div>
       )}
+      </div>{/* end sticky header wrapper */}
+
+      {/* Pull-to-refresh transform wrapper — must NOT contain sticky elements */}
+      <div style={{ transform: `translateY(${pullY}px)`, transition: pullY === 0 ? 'transform 0.2s ease' : 'none' }}>
 
       {/* Loading skeleton */}
       {loading && (
@@ -217,16 +217,67 @@ export function MobileQualification() {
       {!loading && results.length > 0 && (
         <div className="flex flex-col px-4">
           {results.map((r, i) => {
-            const [firstname, surname] = splitName(r.athlete.displayName);
             const clubLabel = r.club.name ?? r.club.code ?? '';
-            const tens = r.scores.tens != null ? `${r.scores.tens}×10` : null;
-            const xs = r.scores.xs != null ? `${r.scores.xs}×X` : null;
-            const meta = [clubLabel, [tens, xs].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
-            const hasDetail = arrowData != null;
-            const isLive = liveStatus && !liveStatus.finished;
-            const arrowProgress = isLive && r.arrowsShot < liveStatus.maxArrows
+            const hasDetail = !isTeamMode && arrowData != null;
+            const isLiveEntry = liveStatus && !liveStatus.finished;
+            const arrowProgress = isLiveEntry && r.arrowsShot < liveStatus.maxArrows
               ? `${r.arrowsShot}/${liveStatus.maxArrows}`
               : null;
+
+            if (isTeamMode) {
+              const rawName = r.athlete.displayName;
+              // Strip redundant "CODE - " prefix (e.g. "RM - INTERCLUBS 3" → "INTERCLUBS 3")
+              // Only strip when CODE matches the bare event code (T-prefix stripped)
+              const bareCode = selectedCode.replace(/^T/i, '');
+              const prefixRe = new RegExp(`^${bareCode}\\s*-\\s*`, 'i');
+              const teamName = prefixRe.test(rawName) ? rawName.replace(prefixRe, '') : rawName;
+              const members: string[] = r.members && r.members.length > 0
+                ? r.members.map(m => {
+                    const parts = m.trim().split(' ').filter(Boolean);
+                    const upper = parts.filter(p => p === p.toUpperCase() && /[A-Z]/.test(p));
+                    const given = parts.filter(p => p !== p.toUpperCase() || !/[A-Z]/.test(p));
+                    const surname = upper.length > 0 ? toTitle(upper.join(' ')) : parts[0];
+                    const initial = given.length > 0 ? ` ${given[0].charAt(0).toUpperCase()}.` : '';
+                    return `${surname}${initial}`;
+                  })
+                : (clubLabel !== teamName ? [clubLabel] : []);
+              const hasMembers = members.length > 0;
+              return (
+                <div
+                  key={i}
+                  className="flex items-center gap-3 py-3 border-b border-[var(--border-subtle)]"
+                >
+                  <span className={`text-[13px] font-black tabular-nums w-6 text-right shrink-0 ${rankColor(r.rank)}`}>
+                    {r.rank}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] font-bold text-[var(--text-primary)] uppercase tracking-tight leading-snug truncate">
+                      {teamName}
+                    </p>
+                    {hasMembers && (
+                      <div className="mt-0.5 flex flex-col gap-0">
+                        {members.map((m, mi) => (
+                          <p key={mi} className="text-[10.5px] text-[var(--text-muted)] leading-snug">{m}</p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col items-end shrink-0">
+                    <span className="text-[18px] font-black tabular-nums text-[var(--text-primary)] leading-none">
+                      {r.scores.total}
+                    </span>
+                    {arrowProgress && (
+                      <span className="text-[9px] text-[var(--text-muted)] tabular-nums leading-none mt-0.5">{arrowProgress}</span>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
+            const tens = r.scores.tens != null ? `${r.scores.tens}×10` : null;
+            const xs = r.scores.xs != null ? `${r.scores.xs}×X` : null;
+            const [firstname, surname] = splitName(r.athlete.displayName);
+            const meta = [clubLabel, [tens, xs].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
 
             return (
               <button
@@ -263,7 +314,8 @@ export function MobileQualification() {
           })}
         </div>
       )}
-      </div>
+      </div>{/* end transform wrapper */}
+      </div>{/* end scroll container */}
     </div>
   );
 }

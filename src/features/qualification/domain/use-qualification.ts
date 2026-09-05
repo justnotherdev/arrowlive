@@ -26,10 +26,7 @@ export function useQualification(): UseQualificationState {
   const {
     selectedId,
     selectedCode,
-    setSelectedCode,
     allEvents,
-    setAllEvents,
-    setEventsLoaded,
   } = useSelectedTournament();
 
   const [results, setResults] = useState<QualResult[]>([]);
@@ -39,49 +36,6 @@ export function useQualification(): UseQualificationState {
   const [error, setError] = useState<string | null>(null);
   const [detailAthlete, setDetailAthlete] = useState<AthleteArrows | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
-
-  const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
-
-  // Bootstrap events
-  useEffect(() => {
-    if (!selectedId) return;
-
-    let cancelled = false;
-
-    async function loadEvents() {
-      setResults([]);
-      setError(null);
-      setLoading(true);
-      setArrowData(null);
-      setDetailAthlete(null);
-
-      try {
-        const res = await fetch(`${API}/api/v1/tournaments/${selectedId}/events`);
-        const evData = await res.json();
-        if (cancelled) return;
-
-        const nonTeam = (evData.events ?? []).filter((e: { isTeam: boolean }) => !e.isTeam);
-        setAllEvents(nonTeam);
-        setEventsLoaded(true);
-        const qualEvents = nonTeam.filter((e: { availableResults: string[] }) =>
-          e.availableResults.includes('qualification'),
-        );
-        if (qualEvents.length > 0) {
-          setSelectedCode(qualEvents[0].code);
-        } else {
-          setLoading(false);
-        }
-      } catch {
-        if (!cancelled) {
-          setEventsLoaded(true);
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadEvents();
-    return () => { cancelled = true; };
-  }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch results + arrows
   useEffect(() => {

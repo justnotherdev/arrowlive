@@ -21,7 +21,7 @@ export interface UseBracketsState {
 }
 
 export function useBrackets(): UseBracketsState {
-  const { selectedId, selectedCode, allEvents, eventsLoaded } = useSelectedTournament();
+  const { selectedId, selectedCode, allEvents, eventsLoaded, competitionType } = useSelectedTournament();
   const [data, setData] = useState<BracketResults | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -29,7 +29,12 @@ export function useBrackets(): UseBracketsState {
   const [activeRound, setActiveRound] = useState('');
   const [matchIdx, setMatchIdx] = useState(0);
 
-  const bracketEvents = allEvents.filter(e => e.availableResults.includes('bracket'));
+  const bracketEvents = allEvents.filter(e => {
+    if (!e.availableResults.includes('bracket')) return false;
+    if (competitionType === 'individual') return !e.isTeam;
+    if (competitionType === 'mixed') return e.isTeam && e.gender === 'mixed';
+    return e.isTeam && e.gender !== 'mixed';
+  });
 
   useEffect(() => {
     if (!eventsLoaded) return;

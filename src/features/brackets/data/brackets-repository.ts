@@ -6,7 +6,8 @@ export async function fetchBracketResults(
   tournamentId: string,
   eventCode: string,
 ): Promise<BracketResults> {
-  const r = await fetch(`${BASE}/api/v1/tournaments/${tournamentId}/events/${eventCode}/brackets`);
+  const url = `${BASE}/api/v1/tournaments/${tournamentId}/events/${eventCode}/brackets`;
+  const r = await fetch(url);
   const data = await r.json();
   if (data.error) throw new Error(data.error.message);
   return data;

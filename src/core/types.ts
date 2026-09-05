@@ -89,9 +89,12 @@ export interface QualificationArrowsResponse {
 export interface BracketArcher {
   seed: number | null;
   name: string;
+  members: string[];
+  bye: boolean;
   clubCode: string | null;
   clubName: string | null;
   setScore: number | null;
+  score: number | null;
   endScores: number[];
   arrows: string | null;
   avgMatch: number | null;
@@ -108,6 +111,7 @@ export interface BracketResults {
   eventName: string;
   rounds: string[];
   matches: BracketMatch[];
+  scoringMode: 'sets' | 'cumulative';
 }
 
 export interface FinalRankingResult {

@@ -12,7 +12,8 @@ export async function fetchQualificationResults(
   tournamentId: string,
   eventCode: string,
 ): Promise<QualificationData> {
-  const r = await fetch(`${BASE}/api/v1/tournaments/${tournamentId}/events/${eventCode}/qualification`);
+  const url = `${BASE}/api/v1/tournaments/${tournamentId}/events/${eventCode}/qualification`;
+  const r = await fetch(url);
   const data = await r.json();
   if (data.error) throw new Error(data.error.message);
   return { results: data.results ?? [], liveStatus: data.liveStatus ?? null };

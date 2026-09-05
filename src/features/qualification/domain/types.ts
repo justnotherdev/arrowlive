@@ -4,6 +4,7 @@ export interface QualResult {
   rank: number;
   athlete: { displayName: string };
   club: { code: string | null; name: string | null };
+  members?: string[];
   scores: {
     total: number;
     tens: number | null;

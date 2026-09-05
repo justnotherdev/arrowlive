@@ -5,11 +5,16 @@ import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSelectedTournament } from '@/components/dashboard/SelectedTournamentContext';
 import { useBrackets } from '../domain/use-brackets';
+import { ScrollFade } from '@/components/shared/ScrollFade';
 import type { BracketMatch } from '@/core/types';
+
+function displayName(raw: string): string {
+  return /^unknown$/i.test(raw.trim()) ? 'TBD' : raw;
+}
 
 function splitName(name: string): [string, string] {
   const parts = name.trim().split(' ').filter(Boolean);
-  if (parts.length <= 1) return [name, ''];
+  if (parts.length <= 1) return ['', name];
   const surnames = parts.filter(p => p === p.toUpperCase() && /[A-Z]/.test(p));
   const firstnames = parts.filter(p => p !== p.toUpperCase() || !/[A-Z]/.test(p));
   if (surnames.length > 0) return [firstnames.join(' '), surnames.join(' ')];
@@ -20,7 +25,7 @@ function toTitle(s: string) {
   return s.replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
 }
 
-function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
+function MatchCard({ match, round, scoringMode }: { match: BracketMatch; round: string; scoringMode: 'sets' | 'cumulative' }) {
   const isFinal = /final/i.test(round) && !/bronze/i.test(round);
   const isBronze = /bronze/i.test(round);
 
@@ -33,8 +38,10 @@ function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
 
   const winnerA = match.winner === 'A';
   const winnerB = match.winner === 'B';
-  const [firstA, surnameA] = splitName(match.archerA.name);
-  const [firstB, surnameB] = splitName(match.archerB.name);
+  const displayScoreA = scoringMode === 'cumulative' ? match.archerA.score : match.archerA.setScore;
+  const displayScoreB = scoringMode === 'cumulative' ? match.archerB.score : match.archerB.setScore;
+  const [firstA, surnameA] = splitName(displayName(match.archerA.name));
+  const [firstB, surnameB] = splitName(displayName(match.archerB.name));
   const avgA = match.archerA.avgMatch;
   const avgB = match.archerB.avgMatch;
   const hasAvg = avgA != null || avgB != null;
@@ -42,63 +49,123 @@ function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative flex flex-col gap-2">
+      <div className="flex flex-col">
         {/* Archer A */}
-        <div className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl border bg-[var(--bg-card)] ${winnerA ? 'border-[var(--accent-red)]/60' : 'border-[var(--border)]'}`}>
+        <div className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl border ${
+          match.archerA.bye
+            ? 'border-dashed border-[var(--border)] bg-[var(--bg-secondary)] opacity-50'
+            : `bg-[var(--bg-card)] ${winnerA ? 'border-[var(--accent-red)]/60' : 'border-[var(--border)]'}`
+        }`}>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {medalIcon('A')}
-              <p className="text-[11px] text-[var(--text-secondary)] leading-snug">{firstA ? toTitle(firstA) : ''}</p>
+            {match.archerA.bye ? (
+              <p className="text-[13px] font-bold text-[var(--text-muted)] uppercase tracking-widest">BYE</p>
+            ) : match.archerA.members?.length > 0 ? (
+              <>
+                <div className="flex items-center gap-1.5">
+                  {medalIcon('A')}
+                  <p className="text-[11px] font-semibold text-[var(--text-muted)] leading-snug truncate">{displayName(match.archerA.name)}</p>
+                </div>
+                <div className="mt-0.5 flex flex-col gap-0.5">
+                  {match.archerA.members.map((m, i) => (
+                    <p key={i} className="text-[14px] font-black text-[var(--text-primary)] leading-tight tracking-tight uppercase">{m}</p>
+                  ))}
+                </div>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1 truncate">
+                  {match.archerA.seed ? `Seed #${match.archerA.seed}` : null}
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {medalIcon('A')}
+                  <p className="text-[11px] text-[var(--text-secondary)] leading-snug">{firstA ? toTitle(firstA) : ''}</p>
+                </div>
+                <p className="text-[15px] font-black text-[var(--text-primary)] leading-tight tracking-tight uppercase">
+                  {surnameA || match.archerA.name}
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                  {[match.archerA.clubName ?? match.archerA.clubCode, match.archerA.seed ? `Seed #${match.archerA.seed}` : null].filter(Boolean).join(' · ')}
+                </p>
+              </>
+            )}
+          </div>
+          {!match.archerA.bye && (
+            <div className="flex flex-col items-end shrink-0">
+              <span className={`text-[32px] font-black tabular-nums leading-none ${winnerA ? 'text-[var(--accent-red)]' : 'text-[var(--text-secondary)]'}`}>
+                {displayScoreA ?? '-'}
+              </span>
+              <span className="text-[9px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mt-0.5">
+                {scoringMode === 'cumulative' ? 'tot' : 'pts'}
+              </span>
             </div>
-            <p className="text-[15px] font-black text-[var(--text-primary)] leading-tight tracking-tight uppercase">
-              {surnameA || match.archerA.name}
-            </p>
-            <p className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-              {[match.archerA.clubName ?? match.archerA.clubCode, match.archerA.seed ? `Seed #${match.archerA.seed}` : null].filter(Boolean).join(' · ')}
-            </p>
-          </div>
-          <div className="flex flex-col items-end shrink-0">
-            <span className={`text-[32px] font-black tabular-nums leading-none ${winnerA ? 'text-[var(--accent-red)]' : 'text-[var(--text-secondary)]'}`}>
-              {match.archerA.setScore ?? '-'}
-            </span>
-            <span className="text-[9px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mt-0.5">pts</span>
-          </div>
+          )}
         </div>
 
-        {/* VS badge */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+        {/* VS divider */}
+        <div className="flex items-center justify-center z-10 relative" style={{ marginTop: '-13px', marginBottom: '-13px' }}>
           <div className="px-3 py-1 rounded-full bg-[var(--bg-secondary)] border border-[var(--border)]">
             <span className="text-[10px] font-black text-[var(--text-muted)] tracking-widest uppercase">vs</span>
           </div>
         </div>
 
         {/* Archer B */}
-        <div className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl border bg-[var(--bg-card)] ${winnerB ? 'border-[var(--accent-blue)]/60' : 'border-[var(--border)]'}`}>
+        <div className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl border ${
+          match.archerB.bye
+            ? 'border-dashed border-[var(--border)] bg-[var(--bg-secondary)] opacity-50'
+            : `bg-[var(--bg-card)] ${winnerB ? 'border-[var(--accent-blue)]/60' : 'border-[var(--border)]'}`
+        }`}>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {medalIcon('B')}
-              <p className="text-[11px] text-[var(--text-secondary)] leading-snug">{firstB ? toTitle(firstB) : ''}</p>
+            {match.archerB.bye ? (
+              <p className="text-[13px] font-bold text-[var(--text-muted)] uppercase tracking-widest">BYE</p>
+            ) : match.archerB.members?.length > 0 ? (
+              <>
+                <div className="flex items-center gap-1.5">
+                  {medalIcon('B')}
+                  <p className="text-[11px] font-semibold text-[var(--text-muted)] leading-snug truncate">{displayName(match.archerB.name)}</p>
+                </div>
+                <div className="mt-0.5 flex flex-col gap-0.5">
+                  {match.archerB.members.map((m, i) => (
+                    <p key={i} className="text-[14px] font-black text-[var(--text-primary)] leading-tight tracking-tight uppercase">{m}</p>
+                  ))}
+                </div>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1 truncate">
+                  {match.archerB.seed ? `Seed #${match.archerB.seed}` : null}
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {medalIcon('B')}
+                  <p className="text-[11px] text-[var(--text-secondary)] leading-snug">{firstB ? toTitle(firstB) : ''}</p>
+                </div>
+                <p className="text-[15px] font-black text-[var(--text-primary)] leading-tight tracking-tight uppercase">
+                  {surnameB || match.archerB.name}
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                  {[match.archerB.clubName ?? match.archerB.clubCode, match.archerB.seed ? `Seed #${match.archerB.seed}` : null].filter(Boolean).join(' · ')}
+                </p>
+              </>
+            )}
+          </div>
+          {!match.archerB.bye && (
+            <div className="flex flex-col items-end shrink-0">
+              <span className={`text-[32px] font-black tabular-nums leading-none ${winnerB ? 'text-[var(--accent-blue)]' : 'text-[var(--text-secondary)]'}`}>
+                {displayScoreB ?? '-'}
+              </span>
+              <span className="text-[9px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mt-0.5">
+                {scoringMode === 'cumulative' ? 'tot' : 'pts'}
+              </span>
             </div>
-            <p className="text-[15px] font-black text-[var(--text-primary)] leading-tight tracking-tight uppercase">
-              {surnameB || match.archerB.name}
-            </p>
-            <p className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-              {[match.archerB.clubName ?? match.archerB.clubCode, match.archerB.seed ? `Seed #${match.archerB.seed}` : null].filter(Boolean).join(' · ')}
-            </p>
-          </div>
-          <div className="flex flex-col items-end shrink-0">
-            <span className={`text-[32px] font-black tabular-nums leading-none ${winnerB ? 'text-[var(--accent-blue)]' : 'text-[var(--text-secondary)]'}`}>
-              {match.archerB.setScore ?? '-'}
-            </span>
-            <span className="text-[9px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mt-0.5">pts</span>
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Set by set */}
+      {/* Set by set / End by end */}
       {hasSets && (
         <div className="flex flex-col gap-2">
-          <p className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-widest text-center">Set by set</p>
+          <p className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-widest text-center">
+            {scoringMode === 'cumulative' ? 'End by end' : 'Set by set'}
+          </p>
           <div className="flex justify-center overflow-x-auto scrollbar-none" style={{ scrollbarWidth: 'none' }}>
             <div className="flex items-start gap-2 shrink-0">
               {match.archerA.endScores.map((scoreA, i) => {
@@ -107,16 +174,20 @@ function MatchCard({ match, round }: { match: BracketMatch; round: string }) {
                 const bWins = scoreB > scoreA;
                 return (
                   <div key={i} className="flex flex-col items-center gap-1 shrink-0 min-w-[44px]">
-                    <span className="text-[10px] text-[var(--text-muted)] font-semibold h-5 flex items-center">S{i + 1}</span>
+                    <span className="text-[10px] text-[var(--text-muted)] font-semibold h-5 flex items-center">
+                      {scoringMode === 'cumulative' ? `E${i + 1}` : `S${i + 1}`}
+                    </span>
                     <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${aWins ? 'bg-[var(--accent-red)] border-[var(--accent-red)] text-white' : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'}`}>{scoreA}</div>
                     <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${bWins ? 'bg-[var(--accent-blue)] border-[var(--accent-blue)] text-white' : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'}`}>{scoreB}</div>
                   </div>
                 );
               })}
               <div className="flex flex-col items-center gap-1 shrink-0 min-w-[44px]">
-                <span className="text-[10px] text-[var(--text-muted)] font-semibold h-5 flex items-center">Pts</span>
-                <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${winnerA ? 'bg-[var(--accent-red)] border-[var(--accent-red)] text-white' : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'}`}>{match.archerA.setScore ?? '-'}</div>
-                <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${winnerB ? 'bg-[var(--accent-blue)] border-[var(--accent-blue)] text-white' : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'}`}>{match.archerB.setScore ?? '-'}</div>
+                <span className="text-[10px] text-[var(--text-muted)] font-semibold h-5 flex items-center">
+                  {scoringMode === 'cumulative' ? 'Tot' : 'Pts'}
+                </span>
+                <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${winnerA ? 'bg-[var(--accent-red)] border-[var(--accent-red)] text-white' : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'}`}>{displayScoreA ?? '-'}</div>
+                <div className={`w-full flex items-center justify-center rounded-xl py-2.5 border text-[15px] font-black tabular-nums ${winnerB ? 'bg-[var(--accent-blue)] border-[var(--accent-blue)] text-white' : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-secondary)]'}`}>{displayScoreB ?? '-'}</div>
               </div>
             </div>
           </div>
@@ -164,8 +235,8 @@ function MatchCardSkeleton() {
   );
 }
 
-export function MobileBracketViewer() {
-  const { selectedId, allEvents, eventsLoaded } = useSelectedTournament();
+export function MobileBracketViewer({ selectorRow }: { selectorRow?: React.ReactNode }) {
+  const { selectedId, allEvents, eventsLoaded, competitionType } = useSelectedTournament();
   const {
     data,
     loading,
@@ -180,9 +251,15 @@ export function MobileBracketViewer() {
     setMatchIdx,
   } = useBrackets();
 
-  const bracketEvents = allEvents.filter(e => e.availableResults.includes('bracket'));
+  const bracketEvents = allEvents.filter(e => {
+    if (!e.availableResults.includes('bracket')) return false;
+    if (competitionType === 'individual') return !e.isTeam;
+    if (competitionType === 'mixed') return e.isTeam && e.gender === 'mixed';
+    return e.isTeam && e.gender !== 'mixed';
+  });
   const match = namedMatches[matchIdx] ?? namedMatches[0];
   const totalMatches = namedMatches.length;
+  const scoringMode = data?.scoringMode ?? 'sets';
 
   // Drag state — refs to avoid re-renders during active drag
   const containerRef = useRef<HTMLDivElement>(null);
@@ -366,38 +443,15 @@ export function MobileBracketViewer() {
   if (!data && !loading) return null;
 
   return (
-    <div className="flex flex-col">
-      {/* Event selector */}
-      {bracketEvents.length > 1 && (
-        <>
-          <div className="flex items-center gap-3 px-4 pt-4 pb-2 shrink-0">
-            <div className="flex-1 h-px bg-[var(--border)]" />
-            <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-widest shrink-0">Category</span>
-            <div className="flex-1 h-px bg-[var(--border)]" />
-          </div>
-          <div className="overflow-x-auto px-4 pb-3 shrink-0 scrollbar-none" style={{ scrollbarWidth: 'none' }}>
-            <div className="flex gap-1.5 w-max">
-              {bracketEvents.map(e => (
-                <button
-                  key={e.code}
-                  onClick={() => setActiveCode(e.code)}
-                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${activeCode === e.code ? 'bg-[var(--accent-navy)] border-[var(--accent-navy)] text-white' : 'bg-[var(--bg-hover)] border-[var(--border)] text-[var(--text-secondary)]'}`}
-                >
-                  {e.code}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-
+    <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+      {selectorRow}
       {/* Round tabs */}
       <div className="flex items-center gap-3 px-4 pt-2 pb-2 shrink-0">
         <div className="flex-1 h-px bg-[var(--border)]" />
         <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-widest shrink-0">Round</span>
         <div className="flex-1 h-px bg-[var(--border)]" />
       </div>
-      <div className="overflow-x-auto px-4 pb-3 shrink-0 scrollbar-none" style={{ scrollbarWidth: 'none' }}>
+      <ScrollFade className="px-4 pb-3 shrink-0">
         <div className="flex gap-2 w-max">
           {loading && !allRounds.length
             ? Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-8 w-14 rounded-full" />)
@@ -412,7 +466,7 @@ export function MobileBracketViewer() {
               ))
           }
         </div>
-      </div>
+      </ScrollFade>
 
       {/* Match nav + card */}
       {loading ? (
@@ -448,7 +502,7 @@ export function MobileBracketViewer() {
           >
             {/* Current card */}
             <div ref={trackRef} className="px-4 pb-8" style={{ willChange: 'transform' }}>
-              <MatchCard match={match} round={activeRound} />
+              <MatchCard match={match} round={activeRound} scoringMode={scoringMode} />
             </div>
             {/* Adjacent card — only rendered during drag */}
             {adjacentIdx != null && namedMatches[adjacentIdx] && (
@@ -457,7 +511,7 @@ export function MobileBracketViewer() {
                 className="absolute inset-0 px-4 pb-8"
                 style={{ willChange: 'transform' }}
               >
-                <MatchCard match={namedMatches[adjacentIdx]} round={activeRound} />
+                <MatchCard match={namedMatches[adjacentIdx]} round={activeRound} scoringMode={scoringMode} />
               </div>
             )}
           </div>
