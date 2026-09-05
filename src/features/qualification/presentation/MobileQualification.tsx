@@ -133,13 +133,12 @@ export function MobileQualification({ selectorRow }: { selectorRow?: ReactNode }
         </svg>
       </div>
 
-      {/* Scrollable content — no transform here so sticky children work */}
+      {/* Scrollable content */}
       <div
         ref={scrollRef}
         className="flex-1 min-h-0 overflow-y-auto flex flex-col overscroll-none"
       >
-      {/* Sticky header: selector row + status banner grouped so they stick together */}
-      <div className="sticky top-0 z-10 flex flex-col">
+      <div style={{ transform: `translateY(${pullY}px)`, transition: pullY === 0 ? 'transform 0.2s ease' : 'none' }}>
         {selectorRow}
 
       {/* Status banner */}
@@ -175,10 +174,6 @@ export function MobileQualification({ selectorRow }: { selectorRow?: ReactNode }
           )}
         </div>
       )}
-      </div>{/* end sticky header wrapper */}
-
-      {/* Pull-to-refresh transform wrapper — must NOT contain sticky elements */}
-      <div style={{ transform: `translateY(${pullY}px)`, transition: pullY === 0 ? 'transform 0.2s ease' : 'none' }}>
 
       {/* Loading skeleton */}
       {loading && (
