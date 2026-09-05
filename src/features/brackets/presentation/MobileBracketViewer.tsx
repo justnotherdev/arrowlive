@@ -268,6 +268,7 @@ export function MobileBracketViewer({ selectorRow }: { selectorRow?: React.React
   const scrollRef = useRef<HTMLDivElement>(null);
   const pullTouchStartY = useRef(0);
   const pulling = useRef(false);
+  const refreshStartedAt = useRef(0);
   const [pullY, setPullY] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -287,6 +288,7 @@ export function MobileBracketViewer({ selectorRow }: { selectorRow?: React.React
 
   const onPullTouchEnd = useCallback(() => {
     if (pulling.current && pullY >= PULL_THRESHOLD && !refreshing) {
+      refreshStartedAt.current = Date.now();
       setRefreshing(true);
       refresh();
     }
@@ -296,7 +298,7 @@ export function MobileBracketViewer({ selectorRow }: { selectorRow?: React.React
 
   useEffect(() => {
     if (refreshing && !loading) {
-      const t = setTimeout(() => setRefreshing(false), 100);
+      const t = setTimeout(() => setRefreshing(false), Math.max(0, 2000 - (Date.now() - refreshStartedAt.current)));
       return () => clearTimeout(t);
     }
   }, [loading, refreshing]);

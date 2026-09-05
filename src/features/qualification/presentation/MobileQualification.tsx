@@ -48,6 +48,7 @@ export function MobileQualification({ selectorRow }: { selectorRow?: ReactNode }
   const scrollRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
   const pulling = useRef(false);
+  const refreshStartedAt = useRef(0);
   const [pullY, setPullY] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -68,6 +69,7 @@ export function MobileQualification({ selectorRow }: { selectorRow?: ReactNode }
 
   const onTouchEnd = useCallback(() => {
     if (pulling.current && pullY >= PULL_THRESHOLD && !refreshing) {
+      refreshStartedAt.current = Date.now();
       setRefreshing(true);
       refresh();
     }
@@ -77,7 +79,9 @@ export function MobileQualification({ selectorRow }: { selectorRow?: ReactNode }
 
   useEffect(() => {
     if (refreshing && !loading) {
-      const t = setTimeout(() => setRefreshing(false), 100);
+      const elapsed = Date.now() - refreshStartedAt.current;
+      const remaining = Math.max(0, 2000 - elapsed);
+      const t = setTimeout(() => setRefreshing(false), remaining);
       return () => clearTimeout(t);
     }
   }, [loading, refreshing]);
