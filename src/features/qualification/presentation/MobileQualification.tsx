@@ -9,10 +9,11 @@ import { AthleteDetail } from './components/AthleteDetail';
 const PULL_THRESHOLD = 72;
 const MAX_PULL = 80;
 
-function rankColor(rank: number) {
-  if (rank === 1) return 'text-[var(--accent-gold)]';
-  if (rank <= 3) return 'text-[var(--accent-navy)]';
-  return 'text-[var(--text-muted)]';
+const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
+
+function rankDisplay(rank: number): { medal: string | null; color: string } {
+  if (rank <= 3) return { medal: MEDALS[rank], color: 'text-[var(--text-muted)]' };
+  return { medal: null, color: 'text-[var(--text-muted)]' };
 }
 
 function splitName(name: string): [string, string] {
@@ -167,8 +168,8 @@ export function MobileQualification({ selectorRow }: { selectorRow?: ReactNode }
           )}
           {isCompleted && (
             <>
-              <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-              <span className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider">Completed</span>
+              <span className="h-2 w-2 rounded-full bg-emerald-600 shrink-0" />
+              <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Completed</span>
               <span className="ml-auto text-[10px] text-[var(--text-muted)]">{results.length} {isTeamMode ? 'teams' : 'archers'}</span>
             </>
           )}
@@ -242,8 +243,8 @@ export function MobileQualification({ selectorRow }: { selectorRow?: ReactNode }
                   key={i}
                   className="flex items-center gap-3 py-3 border-b border-[var(--border-subtle)]"
                 >
-                  <span className={`text-[13px] font-black tabular-nums w-6 text-right shrink-0 ${rankColor(r.rank)}`}>
-                    {r.rank}
+                  <span className="text-[13px] font-black tabular-nums w-6 text-right shrink-0 text-[var(--text-muted)]">
+                    {MEDALS[r.rank] ?? r.rank}
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="text-[13px] font-bold text-[var(--text-primary)] uppercase tracking-tight leading-snug truncate">
@@ -283,8 +284,8 @@ export function MobileQualification({ selectorRow }: { selectorRow?: ReactNode }
                   hasDetail ? 'cursor-pointer active:bg-[var(--bg-hover)]' : 'cursor-default'
                 }`}
               >
-                <span className={`text-[13px] font-black tabular-nums w-6 text-right shrink-0 ${rankColor(r.rank)}`}>
-                  {r.rank}
+                <span className="text-[13px] font-black tabular-nums w-6 text-right shrink-0 text-[var(--text-muted)]">
+                  {MEDALS[r.rank] ?? r.rank}
                 </span>
                 <div className="flex-1 min-w-0">
                   <p className="text-[13px] leading-snug truncate">
