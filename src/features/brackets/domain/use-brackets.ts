@@ -70,11 +70,12 @@ export function useBrackets(): UseBracketsState {
         if (cancelled) return;
         setData(d);
         const rounds = Array.from(new Set(d.matches.map((m: BracketMatch) => m.round))) as string[];
-        const firstLive =
-          rounds.find(r =>
+        setActiveRound(prev => {
+          if (prev && rounds.includes(prev)) return prev;
+          return rounds.find(r =>
             d.matches.some((m: BracketMatch) => m.round === r && (m.archerA.name?.trim() || m.archerB.name?.trim())),
           ) ?? rounds[0] ?? '';
-        setActiveRound(firstLive);
+        });
         setMatchIdx(0);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Unable to load brackets');
