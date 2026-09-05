@@ -30,8 +30,9 @@ export function useBrackets(): UseBracketsState {
   const [activeRound, setActiveRound] = useState('');
   const [matchIdx, setMatchIdx] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [isBust, setIsBust] = useState(false);
 
-  const refresh = () => setRefreshKey(k => k + 1);
+  const refresh = () => { setIsBust(true); setRefreshKey(k => k + 1); };
 
   const bracketEvents = allEvents.filter(e => {
     if (!e.availableResults.includes('bracket')) return false;
@@ -59,6 +60,7 @@ export function useBrackets(): UseBracketsState {
     let cancelled = false;
     const tournamentId = selectedId;
     const eventCode = activeCode;
+    const bust = isBust;
 
     async function loadBrackets() {
       setLoading(true);
@@ -66,7 +68,7 @@ export function useBrackets(): UseBracketsState {
       setError('');
 
       try {
-        const d = await fetchBracketResults(tournamentId, eventCode);
+        const d = await fetchBracketResults(tournamentId, eventCode, bust);
         if (cancelled) return;
         setData(d);
         const rounds = Array.from(new Set(d.matches.map((m: BracketMatch) => m.round))) as string[];
@@ -80,7 +82,10 @@ export function useBrackets(): UseBracketsState {
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Unable to load brackets');
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setIsBust(false);
+        }
       }
     }
 

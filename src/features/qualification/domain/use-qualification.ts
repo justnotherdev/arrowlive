@@ -36,6 +36,7 @@ export function useQualification(): UseQualificationState {
   const [error, setError] = useState<string | null>(null);
   const [detailAthlete, setDetailAthlete] = useState<AthleteArrows | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [isBust, setIsBust] = useState(false);
 
   // Fetch results + arrows
   useEffect(() => {
@@ -44,6 +45,7 @@ export function useQualification(): UseQualificationState {
     let cancelled = false;
     const tournamentId = selectedId;
     const eventCode = selectedCode;
+    const bust = isBust;
 
     async function loadQualification() {
       setLoading(true);
@@ -53,8 +55,8 @@ export function useQualification(): UseQualificationState {
 
       try {
         const [qualData, arrowsData] = await Promise.all([
-          fetchQualificationResults(tournamentId, eventCode),
-          fetchQualificationArrows(tournamentId, eventCode),
+          fetchQualificationResults(tournamentId, eventCode, bust),
+          fetchQualificationArrows(tournamentId, eventCode, bust),
         ]);
         if (cancelled) return;
 
@@ -64,7 +66,10 @@ export function useQualification(): UseQualificationState {
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Unable to load qualification');
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setIsBust(false);
+        }
       }
     }
 
@@ -75,6 +80,7 @@ export function useQualification(): UseQualificationState {
   const selectedDiscipline = allEvents.find(e => e.code === selectedCode)?.discipline ?? null;
 
   function refresh() {
+    setIsBust(true);
     setRefreshTick(t => t + 1);
   }
 
