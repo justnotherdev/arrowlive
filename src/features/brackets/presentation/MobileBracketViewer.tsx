@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState, useCallback, useLayoutEffect } from 'react';
+import React, { useRef, useState, useCallback, useLayoutEffect, useEffect } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSelectedTournament } from '@/components/dashboard/SelectedTournamentContext';
@@ -249,6 +249,7 @@ export function MobileBracketViewer({ selectorRow }: { selectorRow?: React.React
     setActiveCode,
     setActiveRound,
     setMatchIdx,
+    refresh,
   } = useBrackets();
 
   const bracketEvents = allEvents.filter(e => {
@@ -260,6 +261,47 @@ export function MobileBracketViewer({ selectorRow }: { selectorRow?: React.React
   const match = namedMatches[matchIdx] ?? namedMatches[0];
   const totalMatches = namedMatches.length;
   const scoringMode = data?.scoringMode ?? 'sets';
+
+  // Pull-to-refresh state
+  const PULL_THRESHOLD = 72;
+  const MAX_PULL = 80;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pullTouchStartY = useRef(0);
+  const pulling = useRef(false);
+  const [pullY, setPullY] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onPullTouchStart = useCallback((e: React.TouchEvent) => {
+    pullTouchStartY.current = e.touches[0].clientY;
+    pulling.current = false;
+  }, []);
+
+  const onPullTouchMove = useCallback((e: React.TouchEvent) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const dy = e.touches[0].clientY - pullTouchStartY.current;
+    if (dy <= 0 || el.scrollTop > 0) { pulling.current = false; return; }
+    pulling.current = true;
+    setPullY(Math.min(dy * 0.45, MAX_PULL));
+  }, []);
+
+  const onPullTouchEnd = useCallback(() => {
+    if (pulling.current && pullY >= PULL_THRESHOLD && !refreshing) {
+      setRefreshing(true);
+      refresh();
+    }
+    pulling.current = false;
+    setPullY(0);
+  }, [pullY, refreshing, refresh]);
+
+  useEffect(() => {
+    if (refreshing && !loading) {
+      const t = setTimeout(() => setRefreshing(false), 100);
+      return () => clearTimeout(t);
+    }
+  }, [loading, refreshing]);
+
+  const pullProgress = Math.min(pullY / PULL_THRESHOLD, 1);
 
   // Drag state — refs to avoid re-renders during active drag
   const containerRef = useRef<HTMLDivElement>(null);
@@ -443,84 +485,110 @@ export function MobileBracketViewer({ selectorRow }: { selectorRow?: React.React
   if (!data && !loading) return null;
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
-      {selectorRow}
-      {/* Round tabs */}
-      <div className="flex items-center gap-3 px-4 pt-2 pb-2 shrink-0">
-        <div className="flex-1 h-px bg-[var(--border)]" />
-        <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-widest shrink-0">Round</span>
-        <div className="flex-1 h-px bg-[var(--border)]" />
+    <div
+      className="flex-1 min-h-0 flex flex-col relative overflow-hidden"
+      onTouchStart={onPullTouchStart}
+      onTouchMove={onPullTouchMove}
+      onTouchEnd={onPullTouchEnd}
+    >
+      {/* Pull indicator */}
+      <div
+        className="absolute top-0 left-0 right-0 flex items-center justify-center pointer-events-none z-10"
+        style={{ height: 40, transform: `translateY(${pullY - 40}px)`, transition: pullY === 0 ? 'transform 0.2s ease' : 'none' }}
+      >
+        <svg
+          className={`w-5 h-5 text-[var(--text-muted)] ${refreshing ? 'animate-spin' : ''}`}
+          style={{ opacity: refreshing ? 1 : pullProgress, transform: refreshing ? undefined : `rotate(${pullProgress * 360}deg)`, transition: refreshing ? undefined : 'opacity 0.1s' }}
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+        >
+          <path d="M21 12a9 9 0 1 1-6.219-8.56" strokeLinecap="round" />
+        </svg>
       </div>
-      <ScrollFade className="px-4 pb-3 shrink-0">
-        <div className="flex gap-2 w-max">
-          {loading && !allRounds.length
-            ? Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-8 w-14 rounded-full" />)
-            : allRounds.map(round => (
-                <button
-                  key={round}
-                  onClick={() => { setActiveRound(round); setMatchIdx(0); }}
-                  className={`px-3.5 py-1.5 rounded-full text-[12px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${activeRound === round ? 'bg-[var(--accent-navy)] text-white' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border)]'}`}
-                >
-                  {round}
-                </button>
-              ))
-          }
-        </div>
-      </ScrollFade>
 
-      {/* Match nav + card */}
-      {loading ? (
-        <MatchCardSkeleton />
-      ) : match ? (
-        <>
-          <div className="flex items-center justify-between px-4 pb-3 shrink-0">
-            <button
-              onClick={() => navigate('right')}
-              disabled={matchIdx === 0 || totalMatches <= 1}
-              className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-25 cursor-pointer disabled:cursor-default transition-opacity"
-            >
-              <ChevronLeft size={18} strokeWidth={2.5} />
-            </button>
-            <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
-              Match {matchIdx + 1}{totalMatches > 1 ? ` / ${totalMatches}` : ''}
-            </span>
-            <button
-              onClick={() => navigate('left')}
-              disabled={matchIdx >= totalMatches - 1 || totalMatches <= 1}
-              className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-25 cursor-pointer disabled:cursor-default transition-opacity"
-            >
-              <ChevronRight size={18} strokeWidth={2.5} />
-            </button>
+      <div
+        ref={scrollRef}
+        className="flex-1 min-h-0 overflow-y-auto flex flex-col overscroll-none"
+      >
+        <div style={{ transform: `translateY(${pullY}px)`, transition: pullY === 0 ? 'transform 0.2s ease' : 'none' }}>
+          {selectorRow}
+          {/* Round tabs */}
+          <div className="flex items-center gap-3 px-4 pt-2 pb-2 shrink-0">
+            <div className="flex-1 h-px bg-[var(--border)]" />
+            <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-widest shrink-0">Round</span>
+            <div className="flex-1 h-px bg-[var(--border)]" />
           </div>
-          <div
-            ref={containerRef}
-            className="relative overflow-hidden"
-            style={{ touchAction: 'pan-y' }}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-          >
-            {/* Current card */}
-            <div ref={trackRef} className="px-4 pb-8" style={{ willChange: 'transform' }}>
-              <MatchCard match={match} round={activeRound} scoringMode={scoringMode} />
+          <ScrollFade className="px-4 pb-3 shrink-0">
+            <div className="flex gap-2 w-max">
+              {loading && !allRounds.length
+                ? Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-8 w-14 rounded-full" />)
+                : allRounds.map(round => (
+                    <button
+                      key={round}
+                      onClick={() => { setActiveRound(round); setMatchIdx(0); }}
+                      className={`px-3.5 py-1.5 rounded-full text-[12px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${activeRound === round ? 'bg-[var(--accent-navy)] text-white' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border)]'}`}
+                    >
+                      {round}
+                    </button>
+                  ))
+              }
             </div>
-            {/* Adjacent card — only rendered during drag */}
-            {adjacentIdx != null && namedMatches[adjacentIdx] && (
-              <div
-                ref={adjacentRef}
-                className="absolute inset-0 px-4 pb-8"
-                style={{ willChange: 'transform' }}
-              >
-                <MatchCard match={namedMatches[adjacentIdx]} round={activeRound} scoringMode={scoringMode} />
+          </ScrollFade>
+
+          {/* Match nav + card */}
+          {loading ? (
+            <MatchCardSkeleton />
+          ) : match ? (
+            <>
+              <div className="flex items-center justify-between px-4 pb-3 shrink-0">
+                <button
+                  onClick={() => navigate('right')}
+                  disabled={matchIdx === 0 || totalMatches <= 1}
+                  className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-25 cursor-pointer disabled:cursor-default transition-opacity"
+                >
+                  <ChevronLeft size={18} strokeWidth={2.5} />
+                </button>
+                <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
+                  Match {matchIdx + 1}{totalMatches > 1 ? ` / ${totalMatches}` : ''}
+                </span>
+                <button
+                  onClick={() => navigate('left')}
+                  disabled={matchIdx >= totalMatches - 1 || totalMatches <= 1}
+                  className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-25 cursor-pointer disabled:cursor-default transition-opacity"
+                >
+                  <ChevronRight size={18} strokeWidth={2.5} />
+                </button>
               </div>
-            )}
-          </div>
-        </>
-      ) : (
-        <div className="px-4 py-8 text-center text-[13px] text-[var(--text-muted)]">
-          No matches in this round yet
+              <div
+                ref={containerRef}
+                className="relative overflow-hidden"
+                style={{ touchAction: 'pan-y' }}
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleTouchEnd}
+              >
+                {/* Current card */}
+                <div ref={trackRef} className="px-4 pb-8" style={{ willChange: 'transform' }}>
+                  <MatchCard match={match} round={activeRound} scoringMode={scoringMode} />
+                </div>
+                {/* Adjacent card — only rendered during drag */}
+                {adjacentIdx != null && namedMatches[adjacentIdx] && (
+                  <div
+                    ref={adjacentRef}
+                    className="absolute inset-0 px-4 pb-8"
+                    style={{ willChange: 'transform' }}
+                  >
+                    <MatchCard match={namedMatches[adjacentIdx]} round={activeRound} scoringMode={scoringMode} />
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="px-4 py-8 text-center text-[13px] text-[var(--text-muted)]">
+              No matches in this round yet
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

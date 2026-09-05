@@ -18,6 +18,7 @@ export interface UseBracketsState {
   setActiveCode: (code: string) => void;
   setActiveRound: (round: string) => void;
   setMatchIdx: (idx: number | ((prev: number) => number)) => void;
+  refresh: () => void;
 }
 
 export function useBrackets(): UseBracketsState {
@@ -28,6 +29,9 @@ export function useBrackets(): UseBracketsState {
   const [activeCode, setActiveCode] = useState('');
   const [activeRound, setActiveRound] = useState('');
   const [matchIdx, setMatchIdx] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const refresh = () => setRefreshKey(k => k + 1);
 
   const bracketEvents = allEvents.filter(e => {
     if (!e.availableResults.includes('bracket')) return false;
@@ -81,7 +85,7 @@ export function useBrackets(): UseBracketsState {
 
     void loadBrackets();
     return () => { cancelled = true; };
-  }, [selectedId, activeCode]);
+  }, [selectedId, activeCode, refreshKey]);
 
   const allRounds = data ? (Array.from(new Set(data.matches.map(m => m.round))) as string[]) : [];
   const roundMatches = data ? data.matches.filter(m => m.round === activeRound) : [];
@@ -100,5 +104,6 @@ export function useBrackets(): UseBracketsState {
     setActiveCode,
     setActiveRound,
     setMatchIdx,
+    refresh,
   };
 }
